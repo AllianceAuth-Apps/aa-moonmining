@@ -8,10 +8,11 @@ from app_utils.testing import NoSocketsTestCase
 
 from moonmining.constants import EveGroupId
 from moonmining.core.extractions import CalculatedExtractionProduct
-from moonmining.models import OreRarityClass
+from moonmining.models import Label, OreRarityClass
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,
     ExtractionFactory,
+    LabelFactory,
     MoonAsteroidsTypeFactory,
     MoonFactory,
     MoonNotificationFactory,
@@ -327,3 +328,44 @@ class TestMoon_UpdateProductsFromLatestExtraction(NoSocketsTestCase):
 
         # then
         self.assertGreater(moon.products.count(), 0)
+
+    def test_should_return_none_when_moon_has_no_refinery(self):
+        # given
+        moon = MoonFactory()
+        # when
+        result = moon.update_products_from_latest_extraction()
+        # then
+        self.assertIsNone(result)
+
+    def test_should_return_none_when_refinery_has_no_extractions(self):
+        # given
+        moon = MoonFactory()
+        RefineryFactory(moon=moon)
+        # when
+        result = moon.update_products_from_latest_extraction()
+        # then
+        self.assertIsNone(result)
+
+
+class TestLabel(NoSocketsTestCase):
+    def test_should_map_style_to_bootstrap_style(self):
+        cases = [
+            (Label.Style.DARK_BLUE, "primary"),
+            (Label.Style.GREEN, "success"),
+            (Label.Style.GREY, "secondary"),
+            (Label.Style.LIGHT_BLUE, "info"),
+            (Label.Style.ORANGE, "warning"),
+            (Label.Style.RED, "danger"),
+        ]
+        for style, want in cases:
+            with self.subTest(style=style):
+                self.assertEqual(style.bootstrap_style, want)
+
+    def test_should_render_tag_html(self):
+        # given
+        label = LabelFactory(name="Alpha", style=Label.Style.RED)
+        # when
+        result = label.tag_html
+        # then
+        self.assertIn("Alpha", result)
+        self.assertIn("danger", result)

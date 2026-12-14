@@ -36,6 +36,18 @@ class TestFormatisk(TestCase):
         # then
         self.assertEqual(result, "0.1b")
 
+    def test_should_pick_magnitude_automatically(self):
+        cases = [
+            (1_500_000_000_000, "1.5t"),
+            (1_500_000_000, "1.5b"),
+            (1_500_000, "1.5m"),
+            (1_500, "1.5k"),
+            (150, "150.0"),
+        ]
+        for value, want in cases:
+            with self.subTest(value=value):
+                self.assertEqual(moonmining.formatisk(value), want)
+
 
 class TestDatetime(TestCase):
     def test_should_return_formatted_datetime(self):

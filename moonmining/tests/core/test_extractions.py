@@ -103,6 +103,33 @@ class TestCalculatedExtraction(TestCase):
         self.assertAlmostEqual(products[0].amount, 0.4, places=2)
         self.assertAlmostEqual(products[1].amount, 0.5, places=2)
 
+    def test_should_raise_error_when_estimating_products_without_duration(self):
+        # given
+        base_time = now()
+        extraction = CalculatedExtraction(
+            refinery_id=1,
+            status=CalculatedExtraction.Status.STARTED,
+            started_at=base_time,
+            chunk_arrival_at=base_time,
+        )
+        # when/then
+        with self.assertRaises(ValueError):
+            extraction.moon_products_estimated(960_400)
+
+    def test_should_return_no_moon_products_estimate_without_products(self):
+        # given
+        base_time = now()
+        extraction = CalculatedExtraction(
+            refinery_id=1,
+            status=CalculatedExtraction.Status.STARTED,
+            started_at=base_time,
+            chunk_arrival_at=base_time + dt.timedelta(days=20),
+        )
+        # when
+        products = extraction.moon_products_estimated(960_400)
+        # then
+        self.assertListEqual(products, [])
+
     def test_should_calculate_moon_products_estimate_with_overflow(self):
         # given
         base_time = now()

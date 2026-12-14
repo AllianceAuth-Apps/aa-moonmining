@@ -3,7 +3,12 @@ from eveuniverse.tests.testdata.factories_2 import EveMarketPriceFactory
 from app_utils.testing import NoSocketsTestCase
 
 from moonmining.core.extractions import CalculatedExtraction
-from moonmining.models import EveOreType, Extraction, OreQualityClass
+from moonmining.models import (
+    EveOreType,
+    Extraction,
+    NotificationType,
+    OreQualityClass,
+)
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,
     ExtractionFactory,
@@ -33,6 +38,43 @@ class TestEveOreTypeCalcRefinedValues(NoSocketsTestCase):
         # then
         self.assertEqual(got, 4002.25)
 
+    def test_should_skip_materials_without_price(self) -> None:
+        # given
+        ore_type: EveOreType = EveOreTypeFactory(
+            create_price=False, create_type_materials=False
+        )
+        priced = OreTypeMaterialFactory(eve_type=ore_type, quantity=100)
+        OreTypeMaterialFactory(eve_type=ore_type, quantity=50)  # no market price
+        zero_priced = OreTypeMaterialFactory(eve_type=ore_type, quantity=20)
+        EveMarketPriceFactory(eve_type=priced.material_eve_type, average_price=1000)
+        EveMarketPriceFactory(eve_type=zero_priced.material_eve_type, average_price=0)
+
+        # when
+        result = ore_type.calc_refined_value_per_unit(1.0)
+
+        # then
+        self.assertEqual(result, 1000.0)
+
+
+class TestEveOreTypePriceByVolume(NoSocketsTestCase):
+    def test_should_return_price_for_volume(self):
+        # given
+        ore_type: EveOreType = EveOreTypeFactory(
+            volume=10, create_price__average_price=5
+        )
+        # when
+        result = ore_type.price_by_volume(1000)
+        # then
+        self.assertEqual(result, 500)
+
+    def test_should_return_none_when_ore_has_no_volume(self):
+        # given
+        ore_type: EveOreType = EveOreTypeFactory(volume=0)
+        # when
+        result = ore_type.price_by_volume(1000)
+        # then
+        self.assertIsNone(result)
+
 
 class TestEveOreTypeProfileUrl(NoSocketsTestCase):
     def test_should_return_correct_value(self):
@@ -61,6 +103,40 @@ class TestExtraction(NoSocketsTestCase):
                 obj = extraction.to_calculated_extraction()
                 # then
                 self.assertEqual(obj.status, out_status)
+
+    def test_should_return_none_for_jackpot_when_no_products(self):
+        # given
+        extraction = ExtractionFactory(create_products=False)
+        # when
+        result = extraction.calc_is_jackpot()
+        # then
+        self.assertIsNone(result)
+
+
+class TestExtractionStatus(NoSocketsTestCase):
+    def test_should_map_status_to_notification_type(self):
+        cases = [
+            (
+                Extraction.Status.STARTED,
+                NotificationType.MOONMINING_EXTRACTION_STARTED,
+            ),
+            (
+                Extraction.Status.CANCELED,
+                NotificationType.MOONMINING_EXTRACTION_CANCELLED,
+            ),
+            (
+                Extraction.Status.READY,
+                NotificationType.MOONMINING_EXTRACTION_FINISHED,
+            ),
+            (Extraction.Status.COMPLETED, NotificationType.MOONMINING_LASER_FIRED),
+        ]
+        for status, want in cases:
+            with self.subTest(status=status):
+                self.assertEqual(status.to_notification_type, want)
+
+    def test_should_raise_error_when_mapping_undefined_status(self):
+        with self.assertRaises(ValueError):
+            _ = Extraction.Status.UNDEFINED.to_notification_type
 
 
 class TestOreQualityClass2(NoSocketsTestCase):
