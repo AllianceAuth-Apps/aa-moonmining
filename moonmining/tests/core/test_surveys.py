@@ -132,14 +132,47 @@ class TestParse(SimpleTestCase):
         self.assertEqual(parsed_surveys, [[MOON_2, PRODUCT_2A]])
         self.assertEqual(error_name, "")
 
-    def test_should_treat_each_line_as_survey_when_not_tab_separated(self):
+    def test_should_parse_space_separated_input(self):
         # given
         scans = fetch_survey_data()[3]
         # when
         parsed_surveys, error_name = surveys.parse(scans)
         # then
-        lines = scans.split("\n")
-        self.assertEqual(parsed_surveys, [[[line]] for line in lines])
+        self.assertEqual(len(parsed_surveys), 1)
+        moon_row, *product_rows = parsed_surveys[0]
+        self.assertEqual(moon_row, ["Helgatild IX - Moon 12"])
+        self.assertEqual(
+            product_rows[0],
+            [
+                "",
+                "Euxenite",
+                "0.111999601126",
+                "45495",
+                "30002063",
+                "40131683",
+                "40131695",
+            ],
+        )
+        self.assertEqual(len(product_rows), 3)
+        self.assertEqual(error_name, "")
+
+    def test_should_parse_input_separated_by_two_spaces(self):
+        # given
+        scans = "  ".join(MOON_1) + "\n" + "  ".join(PRODUCT_1A)
+        # when
+        parsed_surveys, error_name = surveys.parse(scans)
+        # then
+        self.assertEqual(parsed_surveys, [[MOON_1, PRODUCT_1A]])
+        self.assertEqual(error_name, "")
+
+    def test_should_keep_spaces_inside_tab_separated_fields(self):
+        # given
+        product = ["", "Cinnabar", "0.19  ", "45506", "30002542", "40161707", "40161708"]
+        scans = _survey_text(MOON_1, product)
+        # when
+        parsed_surveys, error_name = surveys.parse(scans)
+        # then
+        self.assertEqual(parsed_surveys, [[MOON_1, product]])
         self.assertEqual(error_name, "")
 
     def test_should_return_no_surveys_for_empty_input(self):

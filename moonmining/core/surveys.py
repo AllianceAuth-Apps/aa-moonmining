@@ -1,5 +1,6 @@
 """Parser for moon surveys pasted from the EVE client."""
 
+import re
 from itertools import pairwise
 
 from allianceauth.services.hooks import get_extension_logger
@@ -11,11 +12,13 @@ def parse(scans: str) -> tuple:
     """Split pasted survey text into one list of rows per moon."""
     surveys = []
     try:
-        # Split into rows of tab-separated fields; strip "\r" from Windows
-        # line endings and skip blank lines (e.g. a trailing newline),
-        # else they would become empty product rows.
+        # Discord turns tabs into spaces, so also split on 2+ spaces, but not in
+        # tab-separated lines, where spaces can be part of a field.
+        # Skip blank lines, else they would become empty product rows.
         lines = [
-            line.strip("\r").split("\t") for line in scans.split("\n") if line.strip()
+            re.split("\t" if "\t" in line else " {2,}", line.strip("\r"))
+            for line in scans.split("\n")
+            if line.strip()
         ]
 
         # Find all groups of scans.

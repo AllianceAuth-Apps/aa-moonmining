@@ -19,7 +19,7 @@ from eveuniverse.tests.testdata.factories_2 import (
 from app_utils.testing import NoSocketsTestCase, queryset_pks
 
 from moonmining import tasks
-from moonmining.models import Refinery
+from moonmining.models import Moon, Refinery
 from moonmining.tests import helpers
 from moonmining.tests.helpers import datetime_to_ldap
 from moonmining.tests.testdata.factories import (
@@ -312,6 +312,17 @@ class TestProcessSurveyInput(NoSocketsTestCase):
     @patch(MANAGERS_PATH + ".notify", new=lambda *args, **kwargs: None)
     def test_should_handle_bad_data_orderly(self):
         # given
+        EveMoonFactory(id=40131695, name="Helgatild IX - Moon 12")
+        scans = "Helgatild IX - Moon 12\n\tEuxenite\t0.111999601126"
+
+        # when
+        result = tasks.process_survey_input(scans)
+        # then
+        self.assertFalse(result)
+
+    @patch(MANAGERS_PATH + ".notify", new=lambda *args, **kwargs: None)
+    def test_should_process_space_separated_input(self):
+        # given
         EveMoonFactory(
             id=40131695,
             name="Helgatild IX - Moon 12",
@@ -326,8 +337,14 @@ class TestProcessSurveyInput(NoSocketsTestCase):
 
         # when
         result = tasks.process_survey_input(self.survey_data.get(3))
+
         # then
-        self.assertFalse(result)
+        self.assertTrue(result)
+        moon = Moon.objects.get(pk=40131695)
+        self.assertEqual(moon.products.count(), 3)
+        self.assertAlmostEqual(
+            moon.products.get(ore_type_id=45495).amount, 0.111999601126
+        )
 
     @patch(MANAGERS_PATH + ".notify")
     def test_notification_on_error_1(self, mock_notify: Mock):
