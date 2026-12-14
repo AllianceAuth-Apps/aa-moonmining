@@ -310,3 +310,11 @@ class TestExtractionsDataCategories(TestCase):
         )
         # then
         self.assertSetEqual(got, {self.past.pk, self.canceled.pk})
+
+    def test_should_return_404_for_unknown_category(self):
+        # given
+        self.client.force_login(self.user)
+        # when
+        response = self.client.get("/moonmining/extractions_data/unknown")
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
