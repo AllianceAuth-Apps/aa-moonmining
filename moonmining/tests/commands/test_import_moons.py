@@ -1,3 +1,4 @@
+import tempfile
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -170,3 +171,38 @@ class TestImportMoons(NoSocketsTestCase):
             call_command(
                 "moonmining_import_moons", str(self.import_file), stdout=self.out
             )
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_abort_when_file_has_no_valid_rows(self):
+        # given
+        with tempfile.TemporaryDirectory() as temp_dir:
+            import_file = Path(temp_dir) / "moons.csv"
+            import_file.write_text(
+                "moon_id,ore_type_id\n40161708,45506\n", encoding="utf-8"
+            )
+
+            # when/then
+            with self.assertRaises(CommandError):
+                call_command(
+                    "moonmining_import_moons", str(import_file), stdout=self.out
+                )
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    @patch(MODULE_PATH + ".EveOreType.objects.update_current_prices")
+    @patch(MODULE_PATH + ".EveOreType.objects.get_or_create_esi")
+    def test_should_update_prices_when_new_ore_types_were_created(
+        self, mock_get_or_create_esi, mock_update_current_prices
+    ):
+        # given
+        mock_get_or_create_esi.return_value = (None, True)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            import_file = Path(temp_dir) / "moons.csv"
+            import_file.write_text(
+                "moon_id,ore_type_id,amount\n40161708,45506,1.0\n", encoding="utf-8"
+            )
+
+            # when
+            call_command("moonmining_import_moons", str(import_file), stdout=self.out)
+
+        # then
+        self.assertTrue(mock_update_current_prices.called)
