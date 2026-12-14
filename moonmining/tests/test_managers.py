@@ -3,11 +3,19 @@ from unittest.mock import patch
 
 from django.test import TestCase
 from django.utils.timezone import now
-from eveuniverse.tests.testdata.factories_2 import EveMarketPriceFactory, EveMoonFactory
+from eveuniverse.tests.testdata.factories_2 import (
+    EveEntityCharacterFactory,
+    EveMarketPriceFactory,
+    EveMoonFactory,
+)
 
 from app_utils.testing import NoSocketsTestCase
 
-from moonmining.models import EveOreType, Extraction, Moon
+from moonmining.core.extractions import (
+    CalculatedExtraction,
+    CalculatedExtractionProduct,
+)
+from moonmining.models import EveOreType, EveOreTypeExtras, Extraction, Moon
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,
     ExtractionFactory,
@@ -55,6 +63,38 @@ class TestEveOreTypeManager(NoSocketsTestCase):
 
         # then
         self.assertEqual(cinnabar.extras.current_price, 4002.25)
+
+    @patch(MANAGERS_PATH + ".MOONMINING_USE_REPROCESS_PRICING", False)
+    def test_should_set_unknown_pricing_when_ore_has_no_market_price(self):
+        # given
+        ore_type = EveOreTypeFactory(create_price=False)
+
+        # when
+        EveOreType.objects.update_current_prices()
+
+        # then
+        ore_type.extras.refresh_from_db()
+        self.assertIsNone(ore_type.extras.current_price)
+        self.assertEqual(
+            ore_type.extras.pricing_method, EveOreTypeExtras.PricingMethod.UNKNOWN
+        )
+
+    @patch(MANAGERS_PATH + ".MOONMINING_USE_REPROCESS_PRICING", False)
+    def test_should_use_reprocess_pricing_when_requested_explicitly(self):
+        # given
+        ore_type = EveOreTypeFactory(create_price=False, create_type_materials=False)
+        material = OreTypeMaterialFactory(eve_type=ore_type, quantity=10)
+        EveMarketPriceFactory(eve_type=material.material_eve_type, average_price=100)
+
+        # when
+        EveOreType.objects.update_current_prices(use_process_pricing=True)
+
+        # then
+        ore_type.extras.refresh_from_db()
+        self.assertEqual(
+            ore_type.extras.pricing_method,
+            EveOreTypeExtras.PricingMethod.REPROCESSED_MATERIALS,
+        )
 
 
 class TestExtractionManager(TestCase):
@@ -110,6 +150,74 @@ class TestExtractionManager(TestCase):
         self.assertEqual(extraction_3.status, Extraction.Status.STARTED)
         extraction_4.refresh_from_db()
         self.assertEqual(extraction_4.status, Extraction.Status.CANCELED)
+
+
+class TestExtractionManagerUpdateFromCalculated(NoSocketsTestCase):
+    def test_should_match_by_auto_fracture_when_chunk_arrival_unknown(self):
+        # given
+        extraction = ExtractionFactory(
+            status=Extraction.Status.STARTED, create_products=False
+        )
+        ore_type = EveOreTypeFactory()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.READY,
+            auto_fracture_at=extraction.auto_fracture_at,
+            products=[CalculatedExtractionProduct(ore_type.id, 1000.0)],
+        )
+
+        # when
+        result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertTrue(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.status, Extraction.Status.READY)
+        self.assertEqual(extraction.products.get().ore_type, ore_type)
+
+    def test_should_not_update_when_calculated_has_no_dates(self):
+        # given
+        extraction = ExtractionFactory(
+            status=Extraction.Status.STARTED, create_products=False
+        )
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.CANCELED,
+            canceled_at=now(),
+        )
+
+        # when
+        result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertFalse(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.status, Extraction.Status.STARTED)
+        self.assertIsNone(extraction.canceled_at)
+
+    def test_should_not_overwrite_existing_started_by(self):
+        # given
+        started_by = EveEntityCharacterFactory()
+        extraction = ExtractionFactory(
+            status=Extraction.Status.STARTED,
+            started_by=started_by,
+            create_products=False,
+        )
+        other_character = EveEntityCharacterFactory()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.STARTED,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            started_by=other_character.id,
+        )
+
+        # when
+        result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertFalse(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.started_by, started_by)
 
 
 class TestProcessSurveyInput(NoSocketsTestCase):

@@ -1,5 +1,6 @@
 import datetime as dt
 from http import HTTPStatus
+from types import SimpleNamespace
 from typing import NamedTuple
 from unittest.mock import Mock, patch
 
@@ -1035,6 +1036,140 @@ class TestRefinery_UpdateExtractionsFromNotifications(NoSocketsTestCase):
 
         # then
         self.assertEqual(moon.products.count(), 0)
+
+
+class TestRefinery_FindExtractionInNotifications(NoSocketsTestCase):
+    def test_should_ignore_laser_fired_while_extraction_is_started(self):
+        # given
+        refinery = RefineryFactory()
+        extraction = ExtractionFactory(
+            refinery=refinery, create_products=False, status=Extraction.Status.STARTED
+        )
+        MoonNotificationFactory(
+            auto_fracture_at=extraction.auto_fracture_at,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            notif_type=NotificationType.MOONMINING_EXTRACTION_STARTED,
+            refinery=refinery,
+            started_at=extraction.started_at,
+        )
+        MoonNotificationFactory(
+            auto_fracture_at=extraction.auto_fracture_at,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            notif_type=NotificationType.MOONMINING_LASER_FIRED,
+            refinery=refinery,
+            started_at=extraction.started_at,
+        )
+
+        # when
+        refinery.update_extractions_from_notifications()
+
+        # then
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.status, Extraction.Status.STARTED)
+        self.assertIsNone(extraction.fractured_at)
+        self.assertIsNone(extraction.fractured_by)
+
+    def test_should_ignore_cancel_while_extraction_is_ready(self):
+        # given
+        refinery = RefineryFactory()
+        extraction = ExtractionFactory(
+            refinery=refinery, create_products=False, status=Extraction.Status.STARTED
+        )
+        MoonNotificationFactory(
+            auto_fracture_at=extraction.auto_fracture_at,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            notif_type=NotificationType.MOONMINING_EXTRACTION_STARTED,
+            refinery=refinery,
+            started_at=extraction.started_at,
+        )
+        MoonNotificationFactory(
+            auto_fracture_at=extraction.auto_fracture_at,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            notif_type=NotificationType.MOONMINING_EXTRACTION_FINISHED,
+            refinery=refinery,
+            started_at=extraction.started_at,
+        )
+        MoonNotificationFactory(
+            auto_fracture_at=extraction.auto_fracture_at,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            notif_type=NotificationType.MOONMINING_EXTRACTION_CANCELLED,
+            refinery=refinery,
+            started_at=extraction.started_at,
+            timestamp=extraction.chunk_arrival_at + dt.timedelta(minutes=5),
+        )
+
+        # when
+        refinery.update_extractions_from_notifications()
+
+        # then
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.status, Extraction.Status.READY)
+        self.assertIsNone(extraction.canceled_at)
+
+    def test_should_update_extraction_from_finished_without_started(self):
+        # given
+        refinery = RefineryFactory()
+        extraction = ExtractionFactory(
+            refinery=refinery, create_products=False, status=Extraction.Status.STARTED
+        )
+        notif = MoonNotificationFactory(
+            auto_fracture_at=extraction.auto_fracture_at,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            notif_type=NotificationType.MOONMINING_EXTRACTION_FINISHED,
+            refinery=refinery,
+            started_at=extraction.started_at,
+        )
+
+        # when
+        refinery.update_extractions_from_notifications()
+
+        # then
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.status, Extraction.Status.READY)
+        qs: QuerySet[ExtractionProduct] = extraction.products.all()
+        products_got = {str(x.ore_type.id): x.volume for x in qs}
+        self.assertDictEqual(products_got, notif.details["oreVolumeByType"])
+
+
+class TestRefinery_CreateExtractionsFromEsiResponse(NoSocketsTestCase):
+    def test_should_skip_extractions_that_already_exist(self):
+        # given
+        refinery = RefineryFactory()
+        existing = ExtractionFactory(refinery=refinery, create_products=False)
+        new_started_at = now().replace(microsecond=0) - dt.timedelta(hours=1)
+        esi_extractions = [
+            SimpleNamespace(
+                extraction_start_time=existing.started_at,
+                chunk_arrival_time=existing.chunk_arrival_at,
+                natural_decay_time=existing.auto_fracture_at,
+            ),
+            SimpleNamespace(
+                extraction_start_time=new_started_at,
+                chunk_arrival_time=new_started_at + dt.timedelta(days=3),
+                natural_decay_time=new_started_at + dt.timedelta(days=3, hours=3),
+            ),
+        ]
+
+        # when
+        result = refinery.create_extractions_from_esi_response(esi_extractions)
+
+        # then
+        self.assertEqual(result, 1)
+        self.assertSetEqual(
+            set(refinery.extractions.values_list("started_at", flat=True)),
+            {existing.started_at, new_started_at},
+        )
+
+    def test_should_create_nothing_when_response_is_empty(self):
+        # given
+        refinery = RefineryFactory()
+
+        # when
+        result = refinery.create_extractions_from_esi_response([])
+
+        # then
+        self.assertEqual(result, 0)
+        self.assertFalse(refinery.extractions.exists())
 
 
 class TestRefinery_CancelStartedExtractionsMissingFromList(NoSocketsTestCase):
