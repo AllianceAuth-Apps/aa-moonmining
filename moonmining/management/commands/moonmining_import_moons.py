@@ -29,14 +29,12 @@ class Command(BaseCommand):
             "path",
             help=(
                 "Path of the CSV file to be imported. "
-                'e.g.: "moons.csv" or  "/path/to/moons.csv"'
+                'e.g.: "moons.csv" or "/path/to/moons.csv"'
             ),
         )
         parser.add_argument(
             "--overwrite-existing",
-            action="store_const",
-            const=True,
-            default=False,
+            action="store_true",
             help="When set will overwrite existing moon surveys",
         )
         parser.add_argument(
