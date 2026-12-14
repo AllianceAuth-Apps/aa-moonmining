@@ -16,7 +16,9 @@ from eveuniverse.tests.testdata.factories_2 import (
     EveEntityCharacterFactory,
     EveEntityCorporationFactory,
     EveMoonFactory,
+    EveTypeFactory,
     MoonTypeFactory,
+    PlanetTypeFactory,
 )
 
 from app_utils.testing import NoSocketsTestCase, queryset_pks
@@ -438,6 +440,149 @@ class TestOwner_UpdateRefineries(helpers.TestCaseWithClearCache):
             self.assertFalse(owner.last_update_ok)
             self.assertTrue(notify.called)
 
+    @pook.on
+    def test_should_not_notify_admins_when_disabled_and_sync_character_invalid(
+        self, mock_nearest_celestial: Mock
+    ):
+        # given
+        owner = OwnerFactory()
+        corporation_id = owner.corporation.corporation_id
+        pook.get(
+            make_esi_url(f"corporations/{corporation_id}/structures"),
+            reply=HTTPStatus.FORBIDDEN,
+            response_json={"error": "Character is not in corporation"},
+        )
+
+        # when
+        with (
+            patch(
+                MODELS_PATH + ".owners.MOONMINING_ADMIN_NOTIFICATIONS_ENABLED", False
+            ),
+            patch(MODELS_PATH + ".owners.notify_admins") as notify,
+        ):
+            with self.assertRaises(HTTPError):
+                owner.update_refineries_from_esi()
+
+            # then
+            owner.refresh_from_db()
+            self.assertFalse(owner.is_enabled)
+            self.assertFalse(notify.called)
+
+    @pook.on
+    def test_should_keep_owner_enabled_after_other_client_error(
+        self, mock_nearest_celestial: Mock
+    ):
+        # given
+        owner = OwnerFactory()
+        corporation_id = owner.corporation.corporation_id
+        pook.get(
+            make_esi_url(f"corporations/{corporation_id}/structures"),
+            reply=HTTPStatus.NOT_FOUND,
+            response_json={"error": "Not found"},
+        )
+
+        # when
+        with patch(MODELS_PATH + ".owners.notify_admins") as notify:
+            with self.assertRaises(HTTPError):
+                owner.update_refineries_from_esi()
+
+            # then
+            owner.refresh_from_db()
+            self.assertTrue(owner.is_enabled)
+            self.assertFalse(notify.called)
+
+    @pook.on
+    def test_should_ignore_structures_that_are_not_moon_drilling_refineries(
+        self, mock_nearest_celestial: Mock
+    ):
+        # given
+        owner = OwnerFactory()
+        corporation_id = owner.corporation.corporation_id
+        solar_system_id = EveMoonFactory().eve_planet.eve_solar_system.id
+        other_type = EveTypeFactory()
+        refinery_type = RefineryTypeFactory()
+        pook.get(
+            make_esi_url(f"corporations/{corporation_id}/structures"),
+            reply=HTTPStatus.OK,
+            response_headers={"X-Pages": "1"},
+            response_json=[
+                {
+                    "corporation_id": corporation_id,
+                    "profile_id": 52436,
+                    "services": [{"name": "Moon Drilling", "state": "online"}],
+                    "state": "shield_vulnerable",
+                    "structure_id": 1000000000001,
+                    "system_id": solar_system_id,
+                    "type_id": other_type.id,
+                },
+                {
+                    "corporation_id": corporation_id,
+                    "profile_id": 52436,
+                    "services": [{"name": "Reprocessing", "state": "online"}],
+                    "state": "shield_vulnerable",
+                    "structure_id": 1000000000002,
+                    "system_id": solar_system_id,
+                    "type_id": refinery_type.id,
+                },
+            ],
+        )
+
+        # when
+        owner.update_refineries_from_esi()
+
+        # then
+        self.assertFalse(Refinery.objects.exists())
+
+    @pook.on
+    def test_should_not_set_moon_when_nearest_celestial_is_not_a_moon(
+        self, mock_nearest_celestial: Mock
+    ):
+        # given
+        owner = OwnerFactory()
+        corporation_id = owner.corporation.corporation_id
+        structure_id = 1000000000001
+        structure_type = RefineryTypeFactory()
+        eve_moon = EveMoonFactory()
+        mock_nearest_celestial.return_value = EveSolarSystem.NearestCelestial(
+            eve_type=PlanetTypeFactory(),
+            eve_object=eve_moon.eve_planet,
+            distance=123,
+        )
+        pook.get(
+            make_esi_url(f"corporations/{corporation_id}/structures"),
+            reply=HTTPStatus.OK,
+            response_headers={"X-Pages": "1"},
+            response_json=[
+                {
+                    "corporation_id": corporation_id,
+                    "profile_id": 52436,
+                    "services": [{"name": "Moon Drilling", "state": "online"}],
+                    "state": "shield_vulnerable",
+                    "structure_id": structure_id,
+                    "system_id": eve_moon.eve_planet.eve_solar_system.id,
+                    "type_id": structure_type.id,
+                },
+            ],
+        )
+        pook.get(
+            make_esi_url(f"universe/structures/{structure_id}"),
+            reply=HTTPStatus.OK,
+            response_json={
+                "owner_id": corporation_id,
+                "name": "Auga - Paradise Alpha",
+                "position": PositionFactory(),
+                "solar_system_id": eve_moon.eve_planet.eve_solar_system.id,
+                "type_id": structure_type.id,
+            },
+        )
+
+        # when
+        owner.update_refineries_from_esi()
+
+        # then
+        refinery = Refinery.objects.get(id=structure_id)
+        self.assertIsNone(refinery.moon)
+
 
 class TestOwner_UpdateExtractions(helpers.TestCaseWithClearCache):
     @pook.on
@@ -800,6 +945,48 @@ class TestOwner_UpdateMiningLedger(helpers.TestCaseWithClearCache):
         got = {x.ore_type.id: x.quantity for x in qs}
         want = {ore_type_1.id: quantity_1, ore_type_2.id: quantity_2}
         self.assertDictEqual(got, want)
+
+    @pook.on
+    def test_should_store_ledger_when_resolving_entity_names_fails(self):
+        # given
+        owner = OwnerFactory()
+        refinery = RefineryFactory(owner=owner)
+        corporation_id = owner.corporation.corporation_id
+        unknown_character_id = 90_000_001
+        unknown_corporation_id = 98_000_001
+        ore_type = MoonAsteroidsTypeFactory()
+        pook.get(
+            make_esi_url(
+                f"corporation/{corporation_id}/mining/observers/{refinery.id}"
+            ),
+            reply=HTTPStatus.OK,
+            response_headers={"X-Pages": "1"},
+            response_json=[
+                {
+                    "character_id": unknown_character_id,
+                    "last_updated": now().date().isoformat(),
+                    "quantity": 500,
+                    "recorded_corporation_id": unknown_corporation_id,
+                    "type_id": ore_type.id,
+                },
+            ],
+        )
+        pook.post(
+            make_esi_url("universe/names"),
+            reply=HTTPStatus.INTERNAL_SERVER_ERROR,
+            response_json={"error": "some error"},
+        )
+
+        # when
+        with self.assertLogs("extensions." + MODELS_PATH + ".owners", level="WARNING"):
+            refinery.update_mining_ledger_from_esi()
+
+        # then
+        refinery.refresh_from_db()
+        self.assertTrue(refinery.ledger_last_update_ok)
+        self.assertTrue(
+            refinery.mining_ledger.filter(character_id=unknown_character_id).exists()
+        )
 
 
 class TestRefinery_UpdateExtractionsFromNotifications(NoSocketsTestCase):
