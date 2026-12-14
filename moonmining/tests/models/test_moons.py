@@ -28,16 +28,20 @@ class TestMoon_CalcValue(NoSocketsTestCase):
     def test_should_calc_correct_value(self):
         # given
         ore_1 = EveOreTypeFactory(
-            create_price__average_price=2400.0, volume=10  # CINNABAR
+            create_price__average_price=2400.0,
+            volume=10,  # CINNABAR
         )
         ore_2 = EveOreTypeFactory(
-            create_price__average_price=609.0, volume=16  # CUBIC_BISTOT
+            create_price__average_price=609.0,
+            volume=16,  # CUBIC_BISTOT
         )
         ore_3 = EveOreTypeFactory(
-            create_price__average_price=310.9, volume=16  # FLAWLESS_ARKONOR
+            create_price__average_price=310.9,
+            volume=16,  # FLAWLESS_ARKONOR
         )
         ore_4 = EveOreTypeFactory(
-            create_price__average_price=7.7, volume=0.1  # STABLE_VELDSPAR
+            create_price__average_price=7.7,
+            volume=0.1,  # STABLE_VELDSPAR
         )
         moon = MoonFactory(create_products=False)
         MoonProductFactory(moon=moon, ore_type=ore_1, amount=0.19)

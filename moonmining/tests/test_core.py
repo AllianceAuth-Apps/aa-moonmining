@@ -51,7 +51,7 @@ class TestCalculatedExtraction(TestCase):
         )
         # when/then
         with self.assertRaises(ValueError):
-            extraction.duration
+            _ = extraction.duration
 
     def test_should_raise_exception_when_trying_to_calculate_duration_2(self):
         # given
@@ -63,7 +63,7 @@ class TestCalculatedExtraction(TestCase):
         )
         # when/then
         with self.assertRaises(ValueError):
-            extraction.duration
+            _ = extraction.duration
 
     def test_should_calculate_total_volume(self):
         # given

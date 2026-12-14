@@ -3,12 +3,10 @@
 import datetime as dt
 from dataclasses import dataclass
 from enum import IntEnum, auto
-from typing import List, Optional
 
 from moonmining import helpers
 
 
-# pylint: disable = too-many-instance-attributes
 @dataclass
 class CalculatedExtraction:
     """An extraction calculated from moon mining notifications."""
@@ -24,15 +22,15 @@ class CalculatedExtraction:
 
     refinery_id: int
     status: Status
-    auto_fracture_at: Optional[dt.datetime] = None
-    canceled_at: Optional[dt.datetime] = None
-    canceled_by: Optional[int] = None
-    chunk_arrival_at: Optional[dt.datetime] = None
-    fractured_at: Optional[dt.datetime] = None
-    fractured_by: Optional[int] = None
-    products: Optional[List["CalculatedExtractionProduct"]] = None
-    started_at: Optional[dt.datetime] = None
-    started_by: Optional[int] = None
+    auto_fracture_at: dt.datetime | None = None
+    canceled_at: dt.datetime | None = None
+    canceled_by: int | None = None
+    chunk_arrival_at: dt.datetime | None = None
+    fractured_at: dt.datetime | None = None
+    fractured_by: int | None = None
+    products: list["CalculatedExtractionProduct"] | None = None
+    started_at: dt.datetime | None = None
+    started_by: int | None = None
 
     def __post_init__(self):
         self.refinery_id = int(self.refinery_id)
@@ -61,7 +59,7 @@ class CalculatedExtraction:
 
     def moon_products_estimated(
         self, volume_per_day: float
-    ) -> List["CalculatedMoonProduct"]:
+    ) -> list["CalculatedMoonProduct"]:
         """Return products with estimated amounts."""
         duration_in_days = self.duration.total_seconds() / (60 * 60 * 24)
         if duration_in_days <= 0:
@@ -98,7 +96,7 @@ class CalculatedExtractionProduct:
         return self.volume / (duration_in_days * volume_per_day)
 
     @classmethod
-    def create_list_from_dict(cls, ores: dict) -> List["CalculatedExtractionProduct"]:
+    def create_list_from_dict(cls, ores: dict) -> list["CalculatedExtractionProduct"]:
         """Return list of newly created objs from a dict."""
         lst = sorted(
             [cls(ore_type_id, volume) for ore_type_id, volume in ores.items()],

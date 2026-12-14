@@ -1,4 +1,6 @@
-# flake8: noqa
+# ruff: noqa: F401
+
+"""Models for Moon Mining."""
 
 from moonmining.models.extractions import (
     EveOreType,

@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa: F403, F405
 
 # Every setting in base.py can be overloaded by redefining it here.
 from .base import *
@@ -80,6 +80,6 @@ STATICFILES_DIRS = []
 ANALYTICS_DISABLED = True
 
 # Workaround for fixing the "Missing staticfiles manifest entry" bug in tests
-STORAGES["staticfiles"][
-    "BACKEND"
-] = "django.contrib.staticfiles.storage.StaticFilesStorage"
+STORAGES["staticfiles"]["BACKEND"] = (
+    "django.contrib.staticfiles.storage.StaticFilesStorage"
+)

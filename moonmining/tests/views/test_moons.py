@@ -1,5 +1,4 @@
 from http import HTTPStatus
-from typing import Set
 
 from django.test import RequestFactory, TestCase
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
@@ -18,7 +17,7 @@ from moonmining.tests.testdata.factories import (
 from moonmining.views import moons
 
 
-def _response_to_ids(response) -> Set[int]:
+def _response_to_ids(response) -> set[int]:
     data = helpers.json_response_to_python_2(response)
     return {int(obj[0]) for obj in data}
 
@@ -138,7 +137,6 @@ class TestMoonsDataFdd(TestCase):
         solar_system_1 = EveSolarSystemFactory()
         solar_system_2 = EveSolarSystemFactory()
         moon_1 = MoonFactory(eve_moon__eve_planet__eve_solar_system=solar_system_1)
-        moon_1.rarity_class.name
         label = LabelFactory()
         moon_1.label = label
         moon_1.save()

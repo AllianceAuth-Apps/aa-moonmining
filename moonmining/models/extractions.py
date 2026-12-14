@@ -1,7 +1,7 @@
 """Extraction models."""
 
 import datetime as dt
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import MinValueValidator
@@ -239,7 +239,7 @@ class Extraction(models.Model):
             day__lte=max_day,
         )
 
-    def calc_value(self) -> Optional[float]:
+    def calc_value(self) -> float | None:
         """Calculate value estimate."""
         try:
             return self.products.select_related(
@@ -257,7 +257,7 @@ class Extraction(models.Model):
             output_field=models.FloatField(),
         )
 
-    def calc_is_jackpot(self) -> Optional[bool]:
+    def calc_is_jackpot(self) -> bool | None:
         """Calculate if extraction is jackpot and return result.
         Return None if extraction has no products.
         """
@@ -412,7 +412,7 @@ class EveOreType(EveType):
         result = self.extras.current_price
         return result if result is not None else 0.0
 
-    def price_by_volume(self, volume: int) -> Optional[float]:
+    def price_by_volume(self, volume: int) -> float | None:
         """Return calculated price estimate in ISK for volume in m3."""
         return self.price_by_units(int(volume // self.volume)) if self.volume else None
 
@@ -421,7 +421,7 @@ class EveOreType(EveType):
         return self.price * units
 
     def calc_refined_value_per_unit(
-        self, reprocessing_yield: Optional[float] = None
+        self, reprocessing_yield: float | None = None
     ) -> float:
         """Calculate the refined total value per unit and return it."""
         if not reprocessing_yield:

@@ -2,7 +2,6 @@
 
 import datetime as dt
 from collections import defaultdict
-from typing import List
 
 from django.utils.html import format_html
 from esi.exceptions import HTTPError
@@ -23,7 +22,6 @@ class EnumToDict:
         return {k: elem.value for k, elem in cls.__members__.items()}
 
 
-# pylint: disable = redefined-builtin
 def eve_entity_get_or_create_esi_safe(id):
     """Get or Create EveEntity with given ID safely and return it. Else return None."""
     if id:
@@ -35,14 +33,17 @@ def eve_entity_get_or_create_esi_safe(id):
     return None
 
 
+_HALF_SECOND_IN_MICROSECONDS = 500_000
+
+
 def round_seconds(obj: dt.datetime) -> dt.datetime:
     """Return copy rounded to full seconds."""
-    if obj.microsecond >= 500_000:
+    if obj.microsecond >= _HALF_SECOND_IN_MICROSECONDS:
         obj += dt.timedelta(seconds=1)
     return obj.replace(microsecond=0)
 
 
-def user_perms_lookup(user: User, selected_permissions: List[str]) -> dict:
+def user_perms_lookup(user: User, selected_permissions: list[str]) -> dict:
     """Create a lookup for user permissions.
 
     Allows to create a perms object in Javascript

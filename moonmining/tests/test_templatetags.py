@@ -40,7 +40,9 @@ class TestFormatisk(TestCase):
 class TestDatetime(TestCase):
     def test_should_return_formatted_datetime(self):
         # when
-        result = moonmining.datetime(dt.datetime(2021, 3, 24, 14, 50))
+        result = moonmining.datetime(
+            dt.datetime(2021, 3, 24, 14, 50, tzinfo=dt.timezone.utc)
+        )
         # then
         self.assertEqual(result, "2021-Mar-24 14:50")
 

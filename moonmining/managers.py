@@ -1,9 +1,10 @@
 """Managers."""
 
-# pylint: disable = missing-class-docstring
-
 from collections import namedtuple
-from typing import Any, List, Optional, Tuple
+from itertools import pairwise
+from typing import Any
+
+from typing_extensions import override
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
@@ -36,6 +37,9 @@ SurveyProcessResult = namedtuple(
 
 
 class EveOreTypeManger(EveTypeManager):
+    """Manager for ore types."""
+
+    @override
     def get_queryset(self):
         """Return ore types only."""
         return (
@@ -46,7 +50,7 @@ class EveOreTypeManger(EveTypeManager):
             .filter(eve_group__eve_category_id=EveCategoryId.ASTEROID)
         )
 
-    def update_current_prices(self, use_process_pricing: Optional[bool] = None):
+    def update_current_prices(self, use_process_pricing: bool | None = None):
         """Update current prices for all ores."""
         from moonmining.models import EveOreType, EveOreTypeExtras
 
@@ -72,6 +76,9 @@ class EveOreTypeManger(EveTypeManager):
 
 
 class MiningLedgerRecordManager(models.Manager):
+    """Manager for mining ledger records."""
+
+    @override
     def get_queryset(self):
         """Add calculated values to all object."""
         sum_price = ExpressionWrapper(
@@ -92,6 +99,8 @@ class MiningLedgerRecordManager(models.Manager):
 
 
 class MoonQuerySet(models.QuerySet):
+    """Query set for moons."""
+
     def selected_related_defaults(self) -> models.QuerySet:
         """Apply default select_related."""
         return self.select_related(
@@ -108,14 +117,16 @@ class MoonQuerySet(models.QuerySet):
 
 
 class MoonManagerBase(models.Manager):
-    def update_moons_from_survey(self, scans: str, user: Optional[User] = None) -> bool:
+    """Manager for moons."""
+
+    def update_moons_from_survey(self, scans: str, user: User | None = None) -> bool:
         """Update moons from survey input.
 
         Args:
             scans: raw text input from user containing moon survey data
             user: (optional) user who submitted the data
         """
-        surveys, error_name = self._parse_scans(scans)
+        surveys, error_name = _parse_scans(scans)
         if surveys:
             process_results, success = self._process_surveys(surveys, user)
         else:
@@ -128,60 +139,9 @@ class MoonManagerBase(models.Manager):
             )
         return success
 
-    @staticmethod
-    def _parse_scans(scans: str) -> tuple:
-        surveys = []
-        try:
-            lines = scans.split("\n")
-            lines_ = []
-            for line in lines:
-                line = line.strip("\r").split("\t")
-                lines_.append(line)
-            lines = lines_
-
-            # Find all groups of scans.
-            if len(lines[0]) == 0 or lines[0][0] == "Moon":
-                lines = lines[1:]
-
-            sub_lists = MoonManagerBase._find_lines_that_start_a_scan(lines)
-
-            # Separate out individual surveys
-            for i, _obj in enumerate(sub_lists):
-                # The First List
-                if i == 0:
-                    if i + 2 > len(sub_lists):
-                        surveys.append(lines[sub_lists[i] :])
-                    else:
-                        surveys.append(lines[sub_lists[i] : sub_lists[i + 1]])
-                else:
-                    if i + 2 > len(sub_lists):
-                        surveys.append(lines[sub_lists[i] :])
-                    else:
-                        surveys.append(lines[sub_lists[i] : sub_lists[i + 1]])
-
-        except (TypeError, ValueError, KeyError, AttributeError, IndexError) as ex:
-            logger.warning(
-                "An issue occurred while trying to parse the surveys", exc_info=True
-            )
-            error_name = type(ex).__name__
-
-        else:
-            error_name = ""
-        return surveys, error_name
-
-    @staticmethod
-    def _find_lines_that_start_a_scan(lines):
-        sub_lists = []
-        for line in lines:
-            if line[0] == "":
-                pass
-            else:
-                sub_lists.append(lines.index(line))
-        return sub_lists
-
     def _process_surveys(
-        self, surveys: list, user: Optional[User]
-    ) -> Tuple[List[SurveyProcessResult], bool]:
+        self, surveys: list, user: User | None
+    ) -> tuple[list[SurveyProcessResult], bool]:
         from moonmining.models import Moon
 
         overall_success = True
@@ -193,7 +153,7 @@ class MoonManagerBase(models.Manager):
                 moon.update_products(moon_products, updated_by=user)
                 logger.info("Added moon survey for %s", moon.name)
 
-            except Exception as ex:  # pylint: disable = broad-exception-caught
+            except Exception as ex:
                 # FIXME: Reduce broad exception
                 logger.warning(
                     "An issue occurred while processing the following moon survey: %s",
@@ -221,9 +181,9 @@ class MoonManagerBase(models.Manager):
 
         moon_products = []
         survey = survey[1:]
-        for product_data in survey:
+        for row in survey:
             # Trim off the empty index at the front
-            product_data = product_data[1:]
+            product_data = row[1:]
             ore_type = EveOreType.objects.get_or_create_esi(id=product_data[2])[0]
             moon_products.append(
                 MoonProduct(moon=moon, amount=product_data[1], ore_type=ore_type)
@@ -239,7 +199,7 @@ class MoonManagerBase(models.Manager):
 
     @staticmethod
     def _send_survey_process_report_to_user(
-        process_results: Optional[List[SurveyProcessResult]],
+        process_results: list[SurveyProcessResult] | None,
         error_name: str,
         user: User,
         success: bool,
@@ -269,10 +229,48 @@ class MoonManagerBase(models.Manager):
         return success
 
 
+def _parse_scans(scans: str) -> tuple:
+    surveys = []
+    try:
+        lines = [line.strip("\r").split("\t") for line in scans.split("\n")]
+
+        # Find all groups of scans.
+        if len(lines[0]) == 0 or lines[0][0] == "Moon":
+            lines = lines[1:]
+
+        sub_lists = _find_lines_that_start_a_scan(lines)
+
+        # Separate out individual surveys
+        for start, end in pairwise([*sub_lists, None]):
+            surveys.append(lines[start:end])
+
+    except (TypeError, ValueError, KeyError, AttributeError, IndexError) as ex:
+        logger.warning(
+            "An issue occurred while trying to parse the surveys", exc_info=True
+        )
+        error_name = type(ex).__name__
+
+    else:
+        error_name = ""
+    return surveys, error_name
+
+
+def _find_lines_that_start_a_scan(lines):
+    sub_lists = []
+    for line in lines:
+        if line[0] == "":
+            pass
+        else:
+            sub_lists.append(lines.index(line))
+    return sub_lists
+
+
 MoonManager = MoonManagerBase.from_queryset(MoonQuerySet)
 
 
 class ExtractionQuerySet(models.QuerySet):
+    """Query set for extractions."""
+
     def selected_related_defaults(self) -> models.QuerySet:
         """Apply default select related."""
         return self.select_related(
@@ -292,9 +290,7 @@ class ExtractionQuerySet(models.QuerySet):
         ).filter(
             chunk_arrival_at__lte=now(),
             auto_fracture_at__gt=now(),
-        ).update(
-            status=self.model.Status.READY
-        )
+        ).update(status=self.model.Status.READY)
         self.exclude(
             status__in=[self.model.Status.COMPLETED, self.model.Status.CANCELED]
         ).filter(auto_fracture_at__lte=now()).update(status=self.model.Status.COMPLETED)
@@ -305,6 +301,8 @@ class ExtractionQuerySet(models.QuerySet):
 
 
 class ExtractionManagerBase(models.Manager):
+    """Manager for extractions."""
+
     def update_from_calculated(self, calculated: CalculatedExtraction) -> bool:
         """Update an extraction object from related calculated extraction
         when there is new information.
@@ -366,7 +364,7 @@ class ExtractionManagerBase(models.Manager):
         logger.debug(
             "%s: Not enough data to search for matching extraction", calculated
         )
-        raise self.model.DoesNotExist()
+        raise self.model.DoesNotExist
 
     def _calc_update_need_and_status_change(self, calculated, extraction):
         needs_update = False

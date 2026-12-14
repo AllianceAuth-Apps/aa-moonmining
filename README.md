@@ -5,7 +5,7 @@ An Alliance Auth app for tracking moon extractions and scouting new moons.
 [![release](https://img.shields.io/pypi/v/aa-moonmining?label=release)](https://pypi.org/project/aa-moonmining/)
 [![python](https://img.shields.io/pypi/pyversions/aa-moonmining)](https://pypi.org/project/aa-moonmining/)
 [![django](https://img.shields.io/pypi/djversions/aa-moonmining?label=django)](https://pypi.org/project/aa-moonmining/)
-[![CI/CD Pipeline](https://github.com/AllianceAuth-Apps/aa-moonmining/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/aa-moonmining/actions/workflows/ci-cd.yaml)
+[![CI/CD](https://github.com/AllianceAuth-Apps/aa-moonmining/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/aa-moonmining/actions/workflows/ci-cd.yaml)
 [![codecov](https://codecov.io/github/AllianceAuth-Apps/aa-moonmining/graph/badge.svg?token=D7eoz4PH8U)](https://codecov.io/github/AllianceAuth-Apps/aa-moonmining)
 [![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/AllianceAuth-Apps/aa-moonmining#MIT-1-ov-file)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
@@ -105,17 +105,17 @@ Configure your Auth settings (`local.py`) as follows:
 - Add below lines to your settings file:
 
 ```python
-CELERYBEAT_SCHEDULE['moonmining_run_regular_updates'] = {
-    'task': 'moonmining.tasks.run_regular_updates',
-    'schedule': crontab(minute='*/10'),
+CELERYBEAT_SCHEDULE["moonmining_run_regular_updates"] = {
+    "task": "moonmining.tasks.run_regular_updates",
+    "schedule": crontab(minute="*/10"),
 }
-CELERYBEAT_SCHEDULE['moonmining_run_report_updates'] = {
-    'task': 'moonmining.tasks.run_report_updates',
-    'schedule': crontab(minute=30, hour='*/1'),
+CELERYBEAT_SCHEDULE["moonmining_run_report_updates"] = {
+    "task": "moonmining.tasks.run_report_updates",
+    "schedule": crontab(minute=30, hour="*/1"),
 }
-CELERYBEAT_SCHEDULE['moonmining_run_value_updates'] = {
- 'task': 'moonmining.tasks.run_calculated_properties_update',
- 'schedule': crontab(minute=30, hour=3)
+CELERYBEAT_SCHEDULE["moonmining_run_value_updates"] = {
+    "task": "moonmining.tasks.run_calculated_properties_update",
+    "schedule": crontab(minute=30, hour=3),
 }
 ```
 

@@ -1,15 +1,22 @@
+"""Export moons from moonstuff v1 to a CSV file."""
+
 import csv
-import datetime as dt
 from pathlib import Path
 
+from typing_extensions import override
+
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.timezone import localdate
 
 from app_utils.django import app_labels
 
 
 class Command(BaseCommand):
+    """Export moons from moonstuff v1 to a CSV file."""
+
     help = "Export moons from moonstuff v1 to a CSV file."
 
+    @override
     def add_arguments(self, parser):
         parser.add_argument(
             "path",
@@ -18,6 +25,7 @@ class Command(BaseCommand):
             help="Path to create exported CSV file in, e.g. /home/johndoe/export",
         )
 
+    @override
     def handle(self, *args, **options):
         if "moonstuff" not in app_labels():
             raise CommandError("Moonstuff does not seam to be installed. Aborting.")
@@ -30,7 +38,7 @@ class Command(BaseCommand):
                 "Sorry, but this export tool only works with Moonstuff v1"
             )
 
-        today_str = dt.datetime.now().strftime("%Y%m%d")
+        today_str = localdate().strftime("%Y%m%d")
         my_file = Path(options["path"]) / f"moonstuff_export_{today_str}.csv"
         moons_count = Moon.objects.count()
         self.stdout.write(f"Exporting {moons_count} moons to: {my_file} ...")

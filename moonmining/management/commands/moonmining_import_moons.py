@@ -1,7 +1,10 @@
+"""Import moons from a CSV file."""
+
 import csv
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List
+
+from typing_extensions import override
 
 from django.core.management.base import BaseCommand, CommandError
 from eveuniverse.core.esitools import is_esi_online
@@ -16,8 +19,11 @@ logger = get_extension_logger(__name__)
 
 
 class Command(BaseCommand):
+    """Import moons from a CSV file."""
+
     help = "Import moons from a file in CSV format."
 
+    @override
     def add_arguments(self, parser):
         parser.add_argument(
             "path",
@@ -41,6 +47,7 @@ class Command(BaseCommand):
             help="When set script will not check if ESI is online",
         )
 
+    @override
     def handle(self, *args, **options):
         if not options["disable_esi_check"] and not is_esi_online():
             raise CommandError("ESI if offline. Aborting")
@@ -69,9 +76,10 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("DONE"))
 
-    def read_moons(self, input_file: Path) -> Dict[int, List[CalculatedMoonProduct]]:
+    def read_moons(self, input_file: Path) -> dict[int, list[CalculatedMoonProduct]]:
+        """Read moon products from a CSV file."""
         self.stdout.write(f"Importing moons from: {input_file} ...")
-        moons: Dict[int, List[CalculatedMoonProduct]] = defaultdict(list)
+        moons: dict[int, list[CalculatedMoonProduct]] = defaultdict(list)
         with input_file.open("r", encoding="utf-8") as fp:
             csv_reader = csv.DictReader(fp)
             for row in csv_reader:
@@ -94,8 +102,9 @@ class Command(BaseCommand):
         return moons
 
     def remove_existing_moons(
-        self, moons: Dict[int, List[CalculatedMoonProduct]]
+        self, moons: dict[int, list[CalculatedMoonProduct]]
     ) -> int:
+        """Remove moons that already have products and return their count."""
         existing = set(
             Moon.objects.filter(products__isnull=False).values_list(
                 "eve_moon__id", flat=True
@@ -109,10 +118,10 @@ class Command(BaseCommand):
 
         return removed
 
-    def update_moons(self, moons: Dict[int, List[CalculatedMoonProduct]]):
+    def update_moons(self, moons: dict[int, list[CalculatedMoonProduct]]):
+        """Update or create the moons and their products."""
         amount = len(moons)
-        completed = 0
-        for eve_moon_id, products in moons.items():
+        for completed, (eve_moon_id, products) in enumerate(moons.items(), start=1):
             created_ores = []
             for p in products:
                 _, created = EveOreType.objects.get_or_create_esi(id=p.ore_type_id)
@@ -123,18 +132,14 @@ class Command(BaseCommand):
             eve_moon, _ = EveMoon.objects.get_or_create_esi(id=eve_moon_id)
             moon, _ = Moon.objects.get_or_create(eve_moon=eve_moon)
 
-            product_objects = []
-            for p in products:
-                product_objects.append(
-                    MoonProduct(
-                        moon_id=moon.id, ore_type_id=p.ore_type_id, amount=p.amount
-                    )
-                )
+            product_objects = [
+                MoonProduct(moon_id=moon.id, ore_type_id=p.ore_type_id, amount=p.amount)
+                for p in products
+            ]
             moon.update_products(product_objects)
 
-            completed += 1
             progress = round(completed / amount * 100, 1)
-            self.stdout.write(f"Updated: {str(moon):30} [Progress: {progress}%]")
+            self.stdout.write(f"Updated: {moon!s:30} [Progress: {progress}%]")
             logger.info(
                 "Added survey for moon ID %d with import command", moon.eve_moon.id
             )

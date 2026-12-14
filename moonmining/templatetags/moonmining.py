@@ -1,7 +1,6 @@
 """Template Tags."""
 
 import datetime as dt
-from typing import Optional
 
 from django import template
 
@@ -11,7 +10,7 @@ register = template.Library()
 
 
 @register.filter
-def formatisk(value, magnitude: str = None) -> Optional[str]:
+def formatisk(value, magnitude: str | None = None) -> str | None:
     """Return the formatted ISK value or None if input was invalid.
 
     Args:
@@ -37,7 +36,7 @@ def formatisk(value, magnitude: str = None) -> Optional[str]:
 
 
 @register.filter
-def datetime(value: dt.datetime) -> Optional[str]:
+def datetime(value: dt.datetime) -> str | None:
     """Render as datetime if possible or return None."""
     try:
         return value.strftime(DATETIME_FORMAT)
