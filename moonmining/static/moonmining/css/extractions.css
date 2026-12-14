@@ -15,6 +15,10 @@
 	white-space: nowrap;
 }
 
+.table-extractions tbody td:nth-child(3) {
+	white-space: nowrap;
+}
+
 .table-extractions tbody td:nth-child(4) {
 	white-space: nowrap;
 }
