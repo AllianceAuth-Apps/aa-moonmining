@@ -1,14 +1,10 @@
 {% load i18n %}
-{% load django_bootstrap5 %}
-{% load static %}
 
 <div role="tabpanel" class="tab-pane" id="tab_{{ category }}">
     <div id="loader_{{ category }}">
-        {% if NIGHT_MODE %}
-            <img src="{% static 'moonmining/img/Spinner-1s-64px-dark.gif' %}" alt="Spinner"/>
-        {% else %}
-            <img src="{% static 'moonmining/img/Spinner-1s-64px-light.gif' %}" alt="Spinner"/>
-        {% endif %}
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">{% translate "Loading..." %}</span>
+        </div>
     </div>
 
     <div id="wrapper_{{ category }}" style="display: none !important;">
@@ -20,7 +16,7 @@
                     <th>{% translate 'Constellation' %}<br>{% translate 'Region' %}</th>
                     <th>{% translate 'Refinery' %}<br>{% translate 'Corporation' %}</th>
                     <th>{% translate 'Labels' %}</th>
-                    <th class="text-nowrap text-right">{% translate 'Est. Value' %}</th>
+                    <th class="text-nowrap text-end">{% translate 'Est. Value' %}</th>
                     <th></th>
                 </thead>
             </table>
