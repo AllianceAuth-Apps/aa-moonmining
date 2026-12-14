@@ -115,7 +115,7 @@ class MoonManagerBase(models.Manager):
             scans: raw text input from user containing moon survey data
             user: (optional) user who submitted the data
         """
-        surveys, error_name = self._parse_scans(scans)
+        surveys, error_name = _parse_scans(scans)
         if surveys:
             process_results, success = self._process_surveys(surveys, user)
         else:
@@ -127,57 +127,6 @@ class MoonManagerBase(models.Manager):
                 process_results, error_name, user, success
             )
         return success
-
-    @staticmethod
-    def _parse_scans(scans: str) -> tuple:
-        surveys = []
-        try:
-            lines = scans.split("\n")
-            lines_ = []
-            for line in lines:
-                line = line.strip("\r").split("\t")
-                lines_.append(line)
-            lines = lines_
-
-            # Find all groups of scans.
-            if len(lines[0]) == 0 or lines[0][0] == "Moon":
-                lines = lines[1:]
-
-            sub_lists = MoonManagerBase._find_lines_that_start_a_scan(lines)
-
-            # Separate out individual surveys
-            for i, _obj in enumerate(sub_lists):
-                # The First List
-                if i == 0:
-                    if i + 2 > len(sub_lists):
-                        surveys.append(lines[sub_lists[i] :])
-                    else:
-                        surveys.append(lines[sub_lists[i] : sub_lists[i + 1]])
-                else:
-                    if i + 2 > len(sub_lists):
-                        surveys.append(lines[sub_lists[i] :])
-                    else:
-                        surveys.append(lines[sub_lists[i] : sub_lists[i + 1]])
-
-        except (TypeError, ValueError, KeyError, AttributeError, IndexError) as ex:
-            logger.warning(
-                "An issue occurred while trying to parse the surveys", exc_info=True
-            )
-            error_name = type(ex).__name__
-
-        else:
-            error_name = ""
-        return surveys, error_name
-
-    @staticmethod
-    def _find_lines_that_start_a_scan(lines):
-        sub_lists = []
-        for line in lines:
-            if line[0] == "":
-                pass
-            else:
-                sub_lists.append(lines.index(line))
-        return sub_lists
 
     def _process_surveys(
         self, surveys: list, user: Optional[User]
@@ -267,6 +216,57 @@ class MoonManagerBase(models.Manager):
             level="success" if success else "danger",
         )
         return success
+
+
+def _parse_scans(scans: str) -> tuple:
+    surveys = []
+    try:
+        lines = scans.split("\n")
+        lines_ = []
+        for line in lines:
+            l2 = line.strip("\r").split("\t")
+            lines_.append(l2)
+        lines = lines_
+
+        # Find all groups of scans.
+        if len(lines[0]) == 0 or lines[0][0] == "Moon":
+            lines = lines[1:]
+
+        sub_lists = _find_lines_that_start_a_scan(lines)
+
+        # Separate out individual surveys
+        for i, _obj in enumerate(sub_lists):
+            # The First List
+            if i == 0:
+                if i + 2 > len(sub_lists):
+                    surveys.append(lines[_obj:])
+                else:
+                    surveys.append(lines[_obj : sub_lists[i + 1]])
+            else:
+                if i + 2 > len(sub_lists):
+                    surveys.append(lines[_obj:])
+                else:
+                    surveys.append(lines[_obj : sub_lists[i + 1]])
+
+    except (TypeError, ValueError, KeyError, AttributeError, IndexError) as ex:
+        logger.warning(
+            "An issue occurred while trying to parse the surveys", exc_info=True
+        )
+        error_name = type(ex).__name__
+
+    else:
+        error_name = ""
+    return surveys, error_name
+
+
+def _find_lines_that_start_a_scan(lines):
+    sub_lists = []
+    for line in lines:
+        if line[0] == "":
+            pass
+        else:
+            sub_lists.append(lines.index(line))
+    return sub_lists
 
 
 MoonManager = MoonManagerBase.from_queryset(MoonQuerySet)
