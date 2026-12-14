@@ -3,6 +3,7 @@
 # pylint: disable = missing-class-docstring
 
 from collections import namedtuple
+from itertools import pairwise
 from typing import Any, List, Optional, Tuple
 
 from django.contrib.auth.models import User
@@ -221,12 +222,7 @@ class MoonManagerBase(models.Manager):
 def _parse_scans(scans: str) -> tuple:
     surveys = []
     try:
-        lines = scans.split("\n")
-        lines_ = []
-        for line in lines:
-            l2 = line.strip("\r").split("\t")
-            lines_.append(l2)
-        lines = lines_
+        lines = [line.strip("\r").split("\t") for line in scans.split("\n")]
 
         # Find all groups of scans.
         if len(lines[0]) == 0 or lines[0][0] == "Moon":
@@ -235,18 +231,8 @@ def _parse_scans(scans: str) -> tuple:
         sub_lists = _find_lines_that_start_a_scan(lines)
 
         # Separate out individual surveys
-        for i, _obj in enumerate(sub_lists):
-            # The First List
-            if i == 0:
-                if i + 2 > len(sub_lists):
-                    surveys.append(lines[_obj:])
-                else:
-                    surveys.append(lines[_obj : sub_lists[i + 1]])
-            else:
-                if i + 2 > len(sub_lists):
-                    surveys.append(lines[_obj:])
-                else:
-                    surveys.append(lines[_obj : sub_lists[i + 1]])
+        for start, end in pairwise([*sub_lists, None]):
+            surveys.append(lines[start:end])
 
     except (TypeError, ValueError, KeyError, AttributeError, IndexError) as ex:
         logger.warning(
