@@ -41,9 +41,7 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--disable-esi-check",
-            action="store_const",
-            const=False,
-            default=False,
+            action="store_true",
             help="When set script will not check if ESI is online",
         )
 

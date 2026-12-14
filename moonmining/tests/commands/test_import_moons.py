@@ -172,6 +172,21 @@ class TestImportMoons(NoSocketsTestCase):
                 "moonmining_import_moons", str(self.import_file), stdout=self.out
             )
 
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: False)
+    def test_should_import_when_esi_is_offline_and_check_is_disabled(self):
+        # when
+        call_command(
+            "moonmining_import_moons",
+            str(self.import_file),
+            "--disable-esi-check",
+            stdout=self.out,
+        )
+
+        # then
+        self.assertSetEqual(
+            set(Moon.objects.values_list("pk", flat=True)), {40161708, 40161709}
+        )
+
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
     def test_should_abort_when_file_has_no_valid_rows(self):
         # given
