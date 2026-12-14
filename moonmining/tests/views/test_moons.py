@@ -158,6 +158,41 @@ class TestMoonsData(TestCase):
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertSetEqual(_response_to_ids(response), {moon.id})
 
+    def test_should_return_uploaded_moons_only_when_user_can_view_all_moons(self):
+        # given
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.upload_moon_scan",
+                "moonmining.view_all_moons",
+            ],
+        )
+        moon = MoonFactory(products_updated_by=user)
+        RefineryFactory(moon=MoonFactory())
+        request = self.factory.get("/")
+        request.user = user
+        my_view = moons.MoonListJson.as_view()
+
+        # when
+        response = my_view(request, category=moons.MoonsCategory.UPLOADS)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertSetEqual(_response_to_ids(response), {moon.id})
+
+    def test_should_return_404_for_unknown_category(self):
+        # given
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=["moonmining.basic_access", "moonmining.view_all_moons"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/moons_data/unknown")
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
 
 class TestMoonsDataFilter(TestCase):
     @classmethod
@@ -361,6 +396,20 @@ class TestMoonsDataFdd(TestCase):
         self.assertEqual(response.status_code, HTTPStatus.OK)
         data = json_response_to_python(response)
         self.assertListEqual(data["ore_type_dummy"], ["Bitumens", "Cinnabar"])
+
+    def test_should_return_404_for_unknown_category(self):
+        # given
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=["moonmining.basic_access", "moonmining.view_all_moons"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            "/moonmining/moons_fdd_data/unknown?columns=solar_system_name"
+        )
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
 
 @patch("moonmining.views.moons.tasks.process_survey_input")

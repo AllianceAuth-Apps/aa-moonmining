@@ -12,7 +12,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import Case, F, OuterRef, Q, QuerySet, Subquery, Value, When
 from django.db.models.functions import Concat
-from django.http import HttpRequest, JsonResponse
+from django.http import Http404, HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -126,16 +126,20 @@ class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableVie
             )
         )
 
-        moons_category = MoonsCategory(category)
+        try:
+            moons_category = MoonsCategory(category)
+        except ValueError:
+            raise Http404 from None
+
         if moons_category is MoonsCategory.ALL and user.has_perm(
             "moonmining.view_all_moons"
         ):
             return moon_query
 
-        if (
-            moons_category is MoonsCategory.OURS
-            and user.has_perm("moonmining.extractions_access")
-        ) or user.has_perm("moonmining.view_all_moons"):
+        if moons_category is MoonsCategory.OURS and (
+            user.has_perm("moonmining.extractions_access")
+            or user.has_perm("moonmining.view_all_moons")
+        ):
             return moon_query.filter(refinery__isnull=False)
 
         if moons_category is MoonsCategory.UPLOADS and user.has_perm(

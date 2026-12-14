@@ -14,7 +14,7 @@ from django.db.models import (
     Value,
 )
 from django.db.models.functions import Coalesce
-from django.http import HttpRequest, JsonResponse
+from django.http import Http404, HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.html import format_html
@@ -90,7 +90,12 @@ def extractions_data(request: HttpRequest, category: str):
     """Render extraction data."""
     data = []
     can_see_ledger = request.user.has_perm("moonmining.view_moon_ledgers")
-    extractions_qs = _calc_extractions_qs(ExtractionsCategory(category))
+    try:
+        extractions_category = ExtractionsCategory(category)
+    except ValueError:
+        raise Http404 from None
+
+    extractions_qs = _calc_extractions_qs(extractions_category)
     for extraction in extractions_qs:
         moon = extraction.refinery.moon
         moon_name = str(moon)
@@ -184,8 +189,6 @@ def _calc_extractions_qs(category: ExtractionsCategory) -> QuerySet[Extraction]:
             auto_fracture_at__lt=stale_cutoff
         ) | extractions_qs.filter(status=Extraction.Status.CANCELED)
 
-    else:
-        extractions_qs = Extraction.objects.none()
     return extractions_qs
 
 
