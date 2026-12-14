@@ -1,7 +1,6 @@
 """Managers."""
 
-from collections import namedtuple
-from itertools import pairwise
+from collections import Counter, namedtuple
 from typing import Any
 
 from typing_extensions import override
@@ -24,7 +23,8 @@ from moonmining.app_settings import (
     MOONMINING_USE_REPROCESS_PRICING,
 )
 from moonmining.constants import EveCategoryId
-from moonmining.core import CalculatedExtraction
+from moonmining.core import surveys
+from moonmining.core.extractions import CalculatedExtraction
 from moonmining.helpers import eve_entity_get_or_create_esi_safe
 
 MAX_THREAD_WORKERS = 20
@@ -119,16 +119,16 @@ class MoonQuerySet(models.QuerySet):
 class MoonManagerBase(models.Manager):
     """Manager for moons."""
 
-    def update_moons_from_survey(self, scans: str, user: User | None = None) -> bool:
+    def update_moons_from_survey(self, text: str, user: User | None = None) -> bool:
         """Update moons from survey input.
 
         Args:
-            scans: raw text input from user containing moon survey data
+            text: raw text input from user containing moon survey data
             user: (optional) user who submitted the data
         """
-        surveys, error_name = _parse_scans(scans)
-        if surveys:
-            process_results, success = self._process_surveys(surveys, user)
+        parsed_surveys, error_name = surveys.parse(text)
+        if parsed_surveys:
+            process_results, success = self._process_surveys(parsed_surveys, user)
         else:
             process_results = None
             success = False
@@ -146,7 +146,18 @@ class MoonManagerBase(models.Manager):
 
         overall_success = True
         process_results = []
+        moon_name_counts = Counter(survey[0][0] for survey in surveys)
         for survey in surveys:
+            moon_name = survey[0][0]
+            if moon_name_counts[moon_name] > 1:
+                overall_success = False
+                process_results.append(
+                    SurveyProcessResult(
+                        moon_name=moon_name, success=False, error_name="duplicate moon"
+                    )
+                )
+                continue
+
             try:
                 moon: Moon = self._get_or_create_from_survey(survey)
                 moon_products = self._extract_moon_products(survey, moon)
@@ -227,42 +238,6 @@ class MoonManagerBase(models.Manager):
             level="success" if success else "danger",
         )
         return success
-
-
-def _parse_scans(scans: str) -> tuple:
-    surveys = []
-    try:
-        lines = [line.strip("\r").split("\t") for line in scans.split("\n")]
-
-        # Find all groups of scans.
-        if len(lines[0]) == 0 or lines[0][0] == "Moon":
-            lines = lines[1:]
-
-        sub_lists = _find_lines_that_start_a_scan(lines)
-
-        # Separate out individual surveys
-        for start, end in pairwise([*sub_lists, None]):
-            surveys.append(lines[start:end])
-
-    except (TypeError, ValueError, KeyError, AttributeError, IndexError) as ex:
-        logger.warning(
-            "An issue occurred while trying to parse the surveys", exc_info=True
-        )
-        error_name = type(ex).__name__
-
-    else:
-        error_name = ""
-    return surveys, error_name
-
-
-def _find_lines_that_start_a_scan(lines):
-    sub_lists = []
-    for line in lines:
-        if line[0] == "":
-            pass
-        else:
-            sub_lists.append(lines.index(line))
-    return sub_lists
 
 
 MoonManager = MoonManagerBase.from_queryset(MoonQuerySet)

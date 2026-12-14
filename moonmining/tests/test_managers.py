@@ -1,13 +1,12 @@
 import datetime as dt
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, TestCase
+from django.test import TestCase
 from django.utils.timezone import now
 from eveuniverse.tests.testdata.factories_2 import EveMarketPriceFactory, EveMoonFactory
 
 from app_utils.testing import NoSocketsTestCase
 
-from moonmining.managers import _parse_scans
 from moonmining.models import EveOreType, Extraction, Moon
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,
@@ -113,146 +112,6 @@ class TestExtractionManager(TestCase):
         self.assertEqual(extraction_4.status, Extraction.Status.CANCELED)
 
 
-HEADER = [
-    "Moon",
-    "Moon Product",
-    "Quantity",
-    "Ore TypeID",
-    "SolarSystemID",
-    "PlanetID",
-    "MoonID",
-]
-MOON_1 = ["Auga V - Moon 1"]
-PRODUCT_1A = ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"]
-PRODUCT_1B = ["", "Cubic Bistot", "0.81", "46676", "30002542", "40161707", "40161708"]
-MOON_2 = ["Auga V - Moon 2"]
-PRODUCT_2A = ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "40161709"]
-
-
-def _survey_text(*rows: list[str], line_end: str = "\n") -> str:
-    return line_end.join("\t".join(row) for row in rows)
-
-
-class TestParseScans(SimpleTestCase):
-    def test_should_parse_one_moon_with_header(self):
-        # given
-        scans = _survey_text(HEADER, MOON_1, PRODUCT_1A, PRODUCT_1B)
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[MOON_1, PRODUCT_1A, PRODUCT_1B]])
-        self.assertEqual(error_name, "")
-
-    def test_should_parse_two_moons_from_fixture(self):
-        # given
-        scans = fetch_survey_data()[2]
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(len(surveys), 2)
-        self.assertEqual(surveys[0][0], MOON_1)
-        self.assertEqual(len(surveys[0]), 5)
-        self.assertEqual(surveys[1][0], MOON_2)
-        self.assertEqual(len(surveys[1]), 5)
-        self.assertEqual(error_name, "")
-
-    def test_should_parse_one_moon_without_header(self):
-        # given
-        scans = _survey_text(MOON_1, PRODUCT_1A, PRODUCT_1B)
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[MOON_1, PRODUCT_1A, PRODUCT_1B]])
-        self.assertEqual(error_name, "")
-
-    def test_should_ignore_empty_first_line(self):
-        # given
-        scans = _survey_text([""], MOON_1, PRODUCT_1A, PRODUCT_1B)
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[MOON_1, PRODUCT_1A, PRODUCT_1B]])
-        self.assertEqual(error_name, "")
-
-    def test_should_strip_windows_line_endings(self):
-        # given
-        scans = _survey_text(HEADER, MOON_1, PRODUCT_1A, line_end="\r\n")
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[MOON_1, PRODUCT_1A]])
-        self.assertEqual(error_name, "")
-
-    def test_should_keep_empty_row_from_trailing_newline(self):
-        # given
-        scans = _survey_text(HEADER, MOON_1, PRODUCT_1A) + "\n"
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[MOON_1, PRODUCT_1A, [""]]])
-        self.assertEqual(error_name, "")
-
-    def test_should_return_moon_without_products_as_own_survey(self):
-        # given
-        scans = _survey_text(HEADER, MOON_1, MOON_2, PRODUCT_2A)
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[MOON_1], [MOON_2, PRODUCT_2A]])
-        self.assertEqual(error_name, "")
-
-    def test_should_mis_split_moons_with_same_name_row(self):
-        # given: lines.index() finds the first of two equal name rows
-        scans = _survey_text(HEADER, MOON_1, PRODUCT_1A, MOON_1, PRODUCT_1B)
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[], [MOON_1, PRODUCT_1A, MOON_1, PRODUCT_1B]])
-        self.assertEqual(error_name, "")
-
-    def test_should_drop_product_rows_before_first_moon(self):
-        # given
-        scans = _survey_text(HEADER, PRODUCT_1A, MOON_2, PRODUCT_2A)
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        self.assertEqual(surveys, [[MOON_2, PRODUCT_2A]])
-        self.assertEqual(error_name, "")
-
-    def test_should_treat_each_line_as_survey_when_not_tab_separated(self):
-        # given
-        scans = fetch_survey_data()[3]
-        # when
-        surveys, error_name = _parse_scans(scans)
-        # then
-        lines = scans.split("\n")
-        self.assertEqual(surveys, [[[line]] for line in lines])
-        self.assertEqual(error_name, "")
-
-    def test_should_return_no_surveys_for_empty_input(self):
-        # when
-        surveys, error_name = _parse_scans("")
-        # then
-        self.assertEqual(surveys, [])
-        self.assertEqual(error_name, "")
-
-    def test_should_return_no_surveys_for_header_only(self):
-        # when
-        surveys, error_name = _parse_scans(_survey_text(HEADER))
-        # then
-        self.assertEqual(surveys, [])
-        self.assertEqual(error_name, "")
-
-    @patch(MANAGERS_PATH + ".logger", spec=True)
-    def test_should_report_error_when_input_is_not_a_string(self, mock_logger):
-        # when
-        surveys, error_name = _parse_scans(None)
-        # then
-        self.assertEqual(surveys, [])
-        self.assertEqual(error_name, "AttributeError")
-        self.assertTrue(mock_logger.warning.called)
-
-
 class TestProcessSurveyInput(NoSocketsTestCase):
     @classmethod
     def setUpClass(cls):
@@ -308,3 +167,61 @@ class TestProcessSurveyInput(NoSocketsTestCase):
         self.assertEqual(m2.products.get(ore_type_id=45494).amount, 0.23)
         self.assertEqual(m2.products.get(ore_type_id=46676).amount, 0.21)
         self.assertEqual(m2.products.get(ore_type_id=46678).amount, 0.29)
+
+    @patch(MANAGERS_PATH + ".notify", spec=True)
+    def test_should_reject_moon_that_appears_more_than_once(self, mock_notify):
+        # given
+        user = UserMainMemberFactory()
+        EveMoonFactory(id=40161708, name="Auga V - Moon 1")
+        EveMoonFactory(id=40161709, name="Auga V - Moon 2")
+        EveOreTypeFactory(id=45492, name="Bitumens")
+        EveOreTypeFactory(id=45506, name="Cinnabar")
+        EveOreTypeFactory(id=46676, name="Cubic Bistot")
+        rows = [
+            ["Auga V - Moon 1"],
+            ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
+            ["Auga V - Moon 2"],
+            ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "40161709"],
+            ["Auga V - Moon 1"],
+            ["", "Cubic Bistot", "0.81", "46676", "30002542", "40161707", "40161708"],
+        ]
+        text = "\n".join("\t".join(row) for row in rows)
+
+        # when
+        result = Moon.objects.update_moons_from_survey(text, user)
+
+        # then
+        self.assertFalse(result)
+        self.assertFalse(Moon.objects.filter(pk=40161708).exists())
+        m2 = Moon.objects.get(pk=40161709)
+        self.assertEqual(m2.products.get(ore_type_id=45492).amount, 0.27)
+        message = mock_notify.call_args.kwargs["message"]
+        self.assertIn("#1: Auga V - Moon 1: FAILED - duplicate moon", message)
+        self.assertIn("#2: Auga V - 2: OK", message)
+        self.assertIn("#3: Auga V - Moon 1: FAILED - duplicate moon", message)
+
+    @patch(MANAGERS_PATH + ".notify", new=lambda *args, **kwargs: None)
+    def test_should_process_last_moon_when_input_ends_with_newline(self):
+        # given
+        user = UserMainMemberFactory()
+        EveMoonFactory(id=40161708, name="Auga V - Moon 1")
+        EveMoonFactory(id=40161709, name="Auga V - Moon 2")
+        EveOreTypeFactory(id=45492, name="Bitumens")
+        EveOreTypeFactory(id=45506, name="Cinnabar")
+        rows = [
+            ["Auga V - Moon 1"],
+            ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
+            ["Auga V - Moon 2"],
+            ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "40161709"],
+        ]
+        text = "\n".join("\t".join(row) for row in rows) + "\n"
+
+        # when
+        result = Moon.objects.update_moons_from_survey(text, user)
+
+        # then
+        self.assertTrue(result)
+        m1 = Moon.objects.get(pk=40161708)
+        self.assertEqual(m1.products.get(ore_type_id=45506).amount, 0.19)
+        m2 = Moon.objects.get(pk=40161709)
+        self.assertEqual(m2.products.get(ore_type_id=45492).amount, 0.27)

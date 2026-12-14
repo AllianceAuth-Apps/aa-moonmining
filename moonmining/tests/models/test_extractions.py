@@ -2,7 +2,7 @@ from eveuniverse.tests.testdata.factories_2 import EveMarketPriceFactory
 
 from app_utils.testing import NoSocketsTestCase
 
-from moonmining.core import CalculatedExtraction
+from moonmining.core.extractions import CalculatedExtraction
 from moonmining.models import EveOreType, Extraction, OreQualityClass
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,

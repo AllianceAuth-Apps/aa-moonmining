@@ -8,7 +8,10 @@ from eveuniverse.models import EveEntity
 
 from app_utils.datetime import ldap_time_2_datetime
 
-from moonmining.core import CalculatedExtraction, CalculatedExtractionProduct
+from moonmining.core.extractions import (
+    CalculatedExtraction,
+    CalculatedExtractionProduct,
+)
 
 # MAX_DISTANCE_TO_MOON_METERS = 3000000
 

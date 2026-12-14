@@ -28,7 +28,10 @@ from moonmining.app_settings import (
     MOONMINING_OVERWRITE_SURVEYS_WITH_ESTIMATES,
 )
 from moonmining.constants import EveGroupId, EveTypeId, IconSize
-from moonmining.core import CalculatedExtraction, CalculatedExtractionProduct
+from moonmining.core.extractions import (
+    CalculatedExtraction,
+    CalculatedExtractionProduct,
+)
 from moonmining.managers import MiningLedgerRecordManager
 from moonmining.models.extractions import EveOreType, Extraction
 from moonmining.models.moons import Moon

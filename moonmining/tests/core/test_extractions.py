@@ -3,7 +3,10 @@ import datetime as dt
 from django.test import TestCase
 from django.utils.timezone import now
 
-from moonmining.core import CalculatedExtraction, CalculatedExtractionProduct
+from moonmining.core.extractions import (
+    CalculatedExtraction,
+    CalculatedExtractionProduct,
+)
 
 
 class TestCalculatedExtractionProduct(TestCase):
