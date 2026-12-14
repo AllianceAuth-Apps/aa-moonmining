@@ -11,10 +11,15 @@ def parse(scans: str) -> tuple:
     """Split pasted survey text into one list of rows per moon."""
     surveys = []
     try:
-        lines = [line.strip("\r").split("\t") for line in scans.split("\n")]
+        # Split into rows of tab-separated fields; strip "\r" from Windows
+        # line endings and skip blank lines (e.g. a trailing newline),
+        # else they would become empty product rows.
+        lines = [
+            line.strip("\r").split("\t") for line in scans.split("\n") if line.strip()
+        ]
 
         # Find all groups of scans.
-        if len(lines[0]) == 0 or lines[0][0] == "Moon":
+        if lines and lines[0][0] == "Moon":
             lines = lines[1:]
 
         sub_lists = _find_lines_that_start_a_scan(lines)

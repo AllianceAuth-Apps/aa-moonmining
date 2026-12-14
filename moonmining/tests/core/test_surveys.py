@@ -78,13 +78,31 @@ class TestParse(SimpleTestCase):
         self.assertEqual(parsed_surveys, [[MOON_1, PRODUCT_1A]])
         self.assertEqual(error_name, "")
 
-    def test_should_keep_empty_row_from_trailing_newline(self):
+    def test_should_ignore_trailing_newline(self):
         # given
         scans = _survey_text(HEADER, MOON_1, PRODUCT_1A) + "\n"
         # when
         parsed_surveys, error_name = surveys.parse(scans)
         # then
-        self.assertEqual(parsed_surveys, [[MOON_1, PRODUCT_1A, [""]]])
+        self.assertEqual(parsed_surveys, [[MOON_1, PRODUCT_1A]])
+        self.assertEqual(error_name, "")
+
+    def test_should_ignore_blank_line_between_moons(self):
+        # given
+        scans = _survey_text(MOON_1, PRODUCT_1A, [""], MOON_2, PRODUCT_2A)
+        # when
+        parsed_surveys, error_name = surveys.parse(scans)
+        # then
+        self.assertEqual(parsed_surveys, [[MOON_1, PRODUCT_1A], [MOON_2, PRODUCT_2A]])
+        self.assertEqual(error_name, "")
+
+    def test_should_ignore_blank_line_before_header(self):
+        # given
+        scans = _survey_text([""], HEADER, MOON_1, PRODUCT_1A)
+        # when
+        parsed_surveys, error_name = surveys.parse(scans)
+        # then
+        self.assertEqual(parsed_surveys, [[MOON_1, PRODUCT_1A]])
         self.assertEqual(error_name, "")
 
     def test_should_return_moon_without_products_as_own_survey(self):

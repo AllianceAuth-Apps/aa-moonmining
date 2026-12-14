@@ -199,3 +199,29 @@ class TestProcessSurveyInput(NoSocketsTestCase):
         self.assertIn("#1: Auga V - Moon 1: FAILED - duplicate moon", message)
         self.assertIn("#2: Auga V - 2: OK", message)
         self.assertIn("#3: Auga V - Moon 1: FAILED - duplicate moon", message)
+
+    @patch(MANAGERS_PATH + ".notify", new=lambda *args, **kwargs: None)
+    def test_should_process_last_moon_when_input_ends_with_newline(self):
+        # given
+        user = UserMainMemberFactory()
+        EveMoonFactory(id=40161708, name="Auga V - Moon 1")
+        EveMoonFactory(id=40161709, name="Auga V - Moon 2")
+        EveOreTypeFactory(id=45492, name="Bitumens")
+        EveOreTypeFactory(id=45506, name="Cinnabar")
+        rows = [
+            ["Auga V - Moon 1"],
+            ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
+            ["Auga V - Moon 2"],
+            ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "40161709"],
+        ]
+        scans = "\n".join("\t".join(row) for row in rows) + "\n"
+
+        # when
+        result = Moon.objects.update_moons_from_survey(scans, user)
+
+        # then
+        self.assertTrue(result)
+        m1 = Moon.objects.get(pk=40161708)
+        self.assertEqual(m1.products.get(ore_type_id=45506).amount, 0.19)
+        m2 = Moon.objects.get(pk=40161709)
+        self.assertEqual(m2.products.get(ore_type_id=45492).amount, 0.27)
