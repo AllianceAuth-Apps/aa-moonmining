@@ -18,7 +18,7 @@
         </li>
     </ul>
 
-    <div class="card card-default card-tabs">
+    <div class="card card-tabs">
         <div class="card-body">
             <div class="tab-content">
                 {% include "moonmining/partials/reports_owned_value_tab.html" %}
@@ -84,7 +84,7 @@
                 ],
                 createdRow: function( row, data, dataIndex ) {
                     if (data['is_total']) {
-                        $(row).addClass('info');
+                        $(row).addClass('fw-bold');
                     }
                 },
                 footerCallback: function (row, data, start, end, display) {

@@ -1,17 +1,6 @@
 /* Global styles shared by all apps */
 
 @media all {
-    /* Bootstrap Tabs */
-    .template-light-mode .nav-tabs > li.active > a {
-        background-color: rgb(236, 240, 241) !important;
-        color: rgb(0, 0, 0) !important;
-    }
-
-    .template-dark-mode .nav-tabs > li.active > a {
-        background-color: rgb(70, 69, 69) !important;
-        color: rgb(255, 255, 255) !important;
-    }
-
     .card-tabs {
         border-top: none;
         border-top-left-radius: 0%;
@@ -23,13 +12,7 @@
     }
 
     /* Datatables row group headers */
-    .template-light-mode .table > tbody > .table-group > td {
-        background-color: rgb(105, 105, 105);
-        color: rgb(255, 255, 255);
-        font-weight: bold;
-    }
-
-    .template-dark-mode .table > tbody > .table-group > td {
+    .table > tbody > .table-group > td {
         background-color: rgb(105, 105, 105);
         color: rgb(255, 255, 255);
         font-weight: bold;
@@ -61,11 +44,9 @@
     }
 }
 
-@media all and (min-width: 768px) {
-    /* Bootstrap modals */
+@media all and (min-width: 1200px) {
+    /* Wider XL modals for the mining ledger */
     .modal-xl {
-        width: 90%;
-        min-width: 1600px;
-        max-width: 1600px;
+        --bs-modal-width: min(90%, 1600px);
     }
 }

@@ -161,6 +161,45 @@ class TestExtractionsData(TestCase):
         self.assertSetEqual(set(data.keys()), {self.extraction.pk})
 
 
+class TestExtractionDetails(TestCase):
+    def test_should_show_status(self):
+        # given
+        extraction = ExtractionFactory(status=Extraction.Status.STARTED)
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+            ],
+        )
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(f"/moonmining/extraction/{extraction.pk}")
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertInHTML(
+            Extraction.Status.STARTED.bootstrap_tag_html, response.content.decode()
+        )
+
+    def test_should_render_when_status_undefined(self):
+        # given
+        extraction = ExtractionFactory(status=Extraction.Status.UNDEFINED)
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+            ],
+        )
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(f"/moonmining/extraction/{extraction.pk}")
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+
+
 class TestExtractionLedgerData(TestCase):
     @classmethod
     def setUpClass(cls):

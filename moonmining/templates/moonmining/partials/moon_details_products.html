@@ -5,7 +5,7 @@
 {% for product in moon.products_sorted %}
     <div class="row">
         <div class="col-md-2">
-            <img class="media-object" src="{{ product.ore_type.icon_url }}">
+            <img src="{{ product.ore_type.icon_url }}">
         </div>
 
         <div class="col-md-8">
@@ -16,14 +16,14 @@
                 <small class="text-muted">{% translate 'ISK per unit' %}</small>
             </p>
             <div class="progress" role="progressbar" aria-valuenow="{{ product.amount_percent }}" aria-valuemin="0" aria-valuemax="100">
-                <div class="progress-bar progress-bar-default progress-bar-striped" style="width: {{ product.amount_percent }}%">
+                <div class="progress-bar progress-bar-striped" style="width: {{ product.amount_percent }}%">
                         {{ product.amount_percent|floatformat:"0" }}%
                 </div>
             </div>
         </div>
 
         <div class="col-md-2">
-            <span class="pull-right">
+            <span class="float-end">
                 <br>
                 {{ product.total_price|formatisk:"b" }}
             </span>

@@ -83,7 +83,6 @@ class Extraction(models.Model):
                 self.CANCELED: BootstrapStyleBS5.DANGER,
                 self.READY: BootstrapStyleBS5.WARNING,
                 self.COMPLETED: BootstrapStyleBS5.PRIMARY,
-                self.UNDEFINED: "",
             }
             try:
                 return bootstrap5_label_html(self.label, label=map_to_type[self].value)

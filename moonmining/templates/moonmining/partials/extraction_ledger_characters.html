@@ -11,10 +11,10 @@
                     <th>{% translate 'Character' %}</th>
                     <th>{% translate 'Main' %}</th>
                     <th>{% translate 'Corporation' %}</th>
-                    <th class="text-right">{% translate 'Volume' %}</th>
-                    <th class="text-right">{% translate 'Price' %}</th>
-                    <th class="text-right">{% translate '% Total Volume' %}</th>
-                    <th class="text-right">{% translate '% Total Price' %}</th>
+                    <th class="text-end">{% translate 'Volume' %}</th>
+                    <th class="text-end">{% translate 'Price' %}</th>
+                    <th class="text-end">{% translate '% Total Volume' %}</th>
+                    <th class="text-end">{% translate '% Total Price' %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -23,24 +23,24 @@
                         <td>{{ record.character_name }}</td>
                         <td>{{ record.main_name|default:"" }}</td>
                         <td>{{ record.corporation_name|default:"" }}</td>
-                        <td class="text-right" data-order="{{ record.character_total_volume }}">
+                        <td class="text-end" data-order="{{ record.character_total_volume }}">
                             {{ record.character_total_volume|intcomma }}
                         </td>
-                        <td class="text-right" data-order="{{ record.character_total_price }}">
+                        <td class="text-end" data-order="{{ record.character_total_price }}">
                             {{ record.character_total_price|formatisk:"m" }}
                         </td>
-                        <td class="text-right">{{ record.character_percent_volume }}</td>
-                        <td class="text-right">{{ record.character_percent_value }}</td>
+                        <td class="text-end">{{ record.character_percent_volume }}</td>
+                        <td class="text-end">{{ record.character_percent_value }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
             <tfoot>
-                <tr class="info">
-                    <th>{% translate 'Total' %}</th>
+                <tr>
+                    <th class="fw-bold">{% translate 'Total' %}</th>
                     <th></th>
                     <th></th>
-                    <th class="text-right">{{ total_volume|intcomma }}</th>
-                    <th class="text-right">{{ total_value|formatisk:"m" }}</th>
+                    <th class="fw-bold text-end">{{ total_volume|intcomma }}</th>
+                    <th class="fw-bold text-end">{{ total_value|formatisk:"m" }}</th>
                     <th></th>
                     <th></th>
                 </tr>

@@ -5,7 +5,7 @@
 <div class="modal-dialog {{ modal_size|default:'modal-lg' }}" role="document" id="{{ modal_content_id }}">
     <div class="modal-content">
         <div class="modal-header">
-            <h5 class="modal-title" id="myModalLabel">{{ modal_title }}</h5>
+            <h5 class="modal-title" id="{{ modal_content_id }}Label">{{ modal_title }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
 
@@ -15,7 +15,7 @@
 
         <div class="modal-footer">
             {% if new_page_url %}
-                <a  class="btn btn-secondary pull-left"
+                <a  class="btn btn-secondary me-auto"
                     href="{{ new_page_url }}?new_page=yes"
                     target="_blank"
                     title="{% translate 'Open in new tab' %}">

@@ -1,9 +1,7 @@
 <!-- The body of the loader modal. -->
 
-{% load static %}
+{% load i18n %}
 
-{% if NIGHT_MODE %}
-    <img src="{% static 'moonmining/img/Spinner-1s-64px-dark.gif' %}"/>
-{% else %}
-    <img src="{% static 'moonmining/img/Spinner-1s-64px-light.gif' %}"/>
-{% endif %}
+<div class="spinner-border" role="status">
+    <span class="visually-hidden">{% translate "Loading..." %}</span>
+</div>

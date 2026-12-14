@@ -1,60 +1,30 @@
 {% load i18n %}
 {% load moonmining %}
 
-<div class="row">
-    <div class="col-md-2">
-        <p><strong>{% translate 'Name:' %}</strong></p>
-    </div>
-    <div class="col-md-10">
-    <p>{{ moon.name }}&nbsp;</p>
-    </div>
-</div>
+<dl>
+    <dt>{% translate 'Name:' %}</dt>
+    <dd>{{ moon.name }}</dd>
 
-<div class="row">
-    <div class="col-md-2">
-        <p><strong>{% translate 'Location:' %}</strong></p>
-    </div>
-    <div class="col-md-10">
+    <dt>{% translate 'Location:' %}</dt>
+    <dd>
         {% include "moonmining/partials/location.html" with eve_solar_system=moon.eve_moon.eve_planet.eve_solar_system %}
-    </div>
-</div>
+    </dd>
 
-<div class="row">
-    <div class="col-md-2">
-        <p><strong>{% translate 'Labels:' %}</strong></p>
-    </div>
-    <div class="col-md-10">
-    <p>{{ moon.labels_html }}</p>
-    </div>
-</div>
+    <dt>{% translate 'Labels:' %}</dt>
+    <dd>{{ moon.labels_html }}</dd>
 
-<div class="row">
-    <div class="col-md-2">
-        <p><strong>{% translate 'Refinery:' %}</strong></p>
-    </div>
-    <div class="col-md-10">
-    {% if moon.refinery %}
-        <p>{{ moon.refinery|default:"?" }}  / {{ moon.refinery.eve_type|default:"?" }}</p>
-    {% else %}
-        ?
-    {% endif %}
-    </div>
-</div>
+    <dt>{% translate 'Refinery:' %}</dt>
+    <dd>
+        {% if moon.refinery %}
+            {{ moon.refinery }} / {{ moon.refinery.eve_type|default:"?" }}
+        {% else %}
+            ?
+        {% endif %}
+    </dd>
 
-<div class="row">
-    <div class="col-md-2">
-        <p><strong>{% translate 'Corporation:' %}</strong></p>
-    </div>
-    <div class="col-md-10">
-    <p>{{ moon.refinery.owner|default:"?" }}</p>
-    </div>
-</div>
+    <dt>{% translate 'Corporation:' %}</dt>
+    <dd>{{ moon.refinery.owner|default:"?" }}</dd>
 
-<div class="row">
-    <div class="col-md-2">
-        <p><strong>{% translate 'Est. Value:' %}</strong></p>
-    </div>
-    <div class="col-md-10">
-    <p>{{ moon.value | formatisk }}</p>
-    </div>
-</div>
+    <dt>{% translate 'Est. Value:' %}</dt>
+    <dd>{{ moon.value|formatisk }}</dd>
+</dl>
