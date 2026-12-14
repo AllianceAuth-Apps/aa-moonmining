@@ -1,5 +1,7 @@
-# This file expects an .env file to exist that defines MANAGE_PY_PATH
-# For example MANAGE_PY_PATH=/home/allianceserver/venv/myauth/manage.py
+# This makefile provides tools for developers.
+#
+# Note that it requires you to have a .env file defined with the path to your manage.py file
+# The syntax is: MANAGE_PY_PATH = /path/to/manage.py
 
 -include .env
 export
@@ -50,8 +52,8 @@ coverage:
 	# coverage run $(MANAGE_PY_PATH) test $(package) --keepdb --failfast && coverage html && coverage report -m
 	coverage run --concurrency=multiprocessing $(MANAGE_PY_PATH) test --keepdb --failfast --timing --parallel --exclude-tag=exclude-parallel && coverage combine && coverage html && coverage report -m
 
-pylint:
-	pylint --load-plugins pylint_django $(package)
-
 graph_models:
 	python $(MANAGE_PY_PATH) graph_models $(package) --arrow-shape normal -o $(appname)_models.png
+
+test:
+	python $(MANAGE_PY_PATH) test $(package) --keepdb --failfast
