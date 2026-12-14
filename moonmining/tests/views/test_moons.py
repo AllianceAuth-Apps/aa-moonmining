@@ -158,6 +158,29 @@ class TestMoonsData(TestCase):
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertSetEqual(_response_to_ids(response), {moon.id})
 
+    def test_should_return_uploaded_moons_only_when_user_can_view_all_moons(self):
+        # given
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.upload_moon_scan",
+                "moonmining.view_all_moons",
+            ],
+        )
+        moon = MoonFactory(products_updated_by=user)
+        RefineryFactory(moon=MoonFactory())
+        request = self.factory.get("/")
+        request.user = user
+        my_view = moons.MoonListJson.as_view()
+
+        # when
+        response = my_view(request, category=moons.MoonsCategory.UPLOADS)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertSetEqual(_response_to_ids(response), {moon.id})
+
 
 class TestMoonsDataFilter(TestCase):
     @classmethod

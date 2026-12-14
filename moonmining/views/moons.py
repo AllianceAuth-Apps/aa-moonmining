@@ -132,10 +132,10 @@ class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableVie
         ):
             return moon_query
 
-        if (
-            moons_category is MoonsCategory.OURS
-            and user.has_perm("moonmining.extractions_access")
-        ) or user.has_perm("moonmining.view_all_moons"):
+        if moons_category is MoonsCategory.OURS and (
+            user.has_perm("moonmining.extractions_access")
+            or user.has_perm("moonmining.view_all_moons")
+        ):
             return moon_query.filter(refinery__isnull=False)
 
         if moons_category is MoonsCategory.UPLOADS and user.has_perm(
