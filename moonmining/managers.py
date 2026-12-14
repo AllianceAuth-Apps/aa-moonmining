@@ -119,14 +119,14 @@ class MoonQuerySet(models.QuerySet):
 class MoonManagerBase(models.Manager):
     """Manager for moons."""
 
-    def update_moons_from_survey(self, scans: str, user: User | None = None) -> bool:
+    def update_moons_from_survey(self, text: str, user: User | None = None) -> bool:
         """Update moons from survey input.
 
         Args:
-            scans: raw text input from user containing moon survey data
+            text: raw text input from user containing moon survey data
             user: (optional) user who submitted the data
         """
-        parsed_surveys, error_name = surveys.parse(scans)
+        parsed_surveys, error_name = surveys.parse(text)
         if parsed_surveys:
             process_results, success = self._process_surveys(parsed_surveys, user)
         else:

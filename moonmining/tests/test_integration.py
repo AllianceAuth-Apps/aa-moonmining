@@ -313,10 +313,10 @@ class TestProcessSurveyInput(NoSocketsTestCase):
     def test_should_handle_bad_data_orderly(self):
         # given
         EveMoonFactory(id=40131695, name="Helgatild IX - Moon 12")
-        scans = "Helgatild IX - Moon 12\n\tEuxenite\t0.111999601126"
+        text = "Helgatild IX - Moon 12\n\tEuxenite\t0.111999601126"
 
         # when
-        result = tasks.process_survey_input(scans)
+        result = tasks.process_survey_input(text)
         # then
         self.assertFalse(result)
 

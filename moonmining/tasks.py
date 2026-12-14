@@ -19,10 +19,10 @@ TASK_PRIORITY_LOWER = 6
 
 
 @shared_task
-def process_survey_input(scans, user_pk=None) -> bool:
+def process_survey_input(text, user_pk=None) -> bool:
     """Update moons from survey input."""
     user = User.objects.get(pk=user_pk) if user_pk else None
-    return Moon.objects.update_moons_from_survey(scans, user)
+    return Moon.objects.update_moons_from_survey(text, user)
 
 
 @shared_task

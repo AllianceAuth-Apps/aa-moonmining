@@ -185,10 +185,10 @@ class TestProcessSurveyInput(NoSocketsTestCase):
             ["Auga V - Moon 1"],
             ["", "Cubic Bistot", "0.81", "46676", "30002542", "40161707", "40161708"],
         ]
-        scans = "\n".join("\t".join(row) for row in rows)
+        text = "\n".join("\t".join(row) for row in rows)
 
         # when
-        result = Moon.objects.update_moons_from_survey(scans, user)
+        result = Moon.objects.update_moons_from_survey(text, user)
 
         # then
         self.assertFalse(result)
@@ -214,10 +214,10 @@ class TestProcessSurveyInput(NoSocketsTestCase):
             ["Auga V - Moon 2"],
             ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "40161709"],
         ]
-        scans = "\n".join("\t".join(row) for row in rows) + "\n"
+        text = "\n".join("\t".join(row) for row in rows) + "\n"
 
         # when
-        result = Moon.objects.update_moons_from_survey(scans, user)
+        result = Moon.objects.update_moons_from_survey(text, user)
 
         # then
         self.assertTrue(result)
