@@ -35,7 +35,7 @@ dependencies = [
     "typing_extensions>=4.4",
 ]
 [project.optional-dependencies]
-test = ["coverage", "factory_boy", "pookx"]
+test = ["coverage", "factory_boy", "pook>=2.2"]
 
 [project.urls]
 Homepage = "https://github.com/AllianceAuth-Apps/aa-moonmining"
