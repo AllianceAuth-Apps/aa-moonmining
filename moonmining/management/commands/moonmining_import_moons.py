@@ -75,29 +75,52 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("DONE"))
 
     def read_moons(self, input_file: Path) -> dict[int, list[CalculatedMoonProduct]]:
-        """Read moon products from a CSV file."""
+        """Read moon products from a CSV file.
+
+        Aborts on the first invalid row, before anything is written,
+        so a bad file never leaves moons with incomplete surveys.
+        """
         self.stdout.write(f"Importing moons from: {input_file} ...")
         moons: dict[int, list[CalculatedMoonProduct]] = defaultdict(list)
         with input_file.open("r", encoding="utf-8") as fp:
             csv_reader = csv.DictReader(fp)
             for row in csv_reader:
                 try:
-                    moon_id = int(row["moon_id"])
-                    ore_type_id = int(row["ore_type_id"])
-                    amount = float(row["amount"])
-                except KeyError:
-                    continue
+                    moon_id, product = self._parse_row(row)
+                except ValueError as ex:
+                    raise CommandError(
+                        f"Invalid row in line {csv_reader.line_num}: {ex}"
+                    ) from None
 
-                product = CalculatedMoonProduct(
-                    ore_type_id=ore_type_id,
-                    amount=amount,
-                )
                 moons[moon_id].append(product)
 
-        if not len(moons.keys()):
+        if not moons:
             raise CommandError("Could not find any moons in the input file.")
 
         return moons
+
+    @staticmethod
+    def _parse_row(row: dict) -> tuple[int, CalculatedMoonProduct]:
+        parsers = {"moon_id": int, "ore_type_id": int, "amount": float}
+        values = {}
+        for field, parse in parsers.items():
+            raw = row.get(field)
+            if raw is None or raw == "":
+                raise ValueError(f'missing field "{field}"')
+            try:
+                values[field] = parse(raw)
+            except ValueError:
+                raise ValueError(f'invalid value for "{field}": {raw!r}') from None
+
+        amount = values["amount"]
+        # bulk_create skips the model validators; this check also rejects NaN
+        if not 0.0 <= amount <= 1.0:
+            raise ValueError(f'"amount" must be between 0 and 1, got {amount}')
+
+        product = CalculatedMoonProduct(
+            ore_type_id=values["ore_type_id"], amount=amount
+        )
+        return values["moon_id"], product
 
     def remove_existing_moons(
         self, moons: dict[int, list[CalculatedMoonProduct]]
