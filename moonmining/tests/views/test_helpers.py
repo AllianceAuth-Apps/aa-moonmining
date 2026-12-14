@@ -19,29 +19,49 @@ class TestFontawesomeModalButtonHtml(TestCase):
         cases = [
             Case(
                 "default",
-                want='<button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalExample" ><i class="fas fa-hammer"></i></button>',
+                want=(
+                    '<button type="button" class="btn btn-secondary"'
+                    ' data-bs-toggle="modal" data-bs-target="#modalExample" '
+                    '><i class="fas fa-hammer"></i></button>'
+                ),
             ),
             Case(
                 "ajax url",
                 ajax_url="/example/my-view",
-                want='<button type="button" class="btn btn-secondary" data-ajax_url="/example/my-view" data-bs-toggle="modal" data-bs-target="#modalExample" ><i class="fas fa-hammer"></i></button>',
+                want=(
+                    '<button type="button" class="btn btn-secondary" data-ajax_url="/example/my-view"'
+                    ' data-bs-toggle="modal" data-bs-target="#modalExample" '
+                    '><i class="fas fa-hammer"></i></button>'
+                ),
             ),
             Case(
                 "tooltip",
                 tooltip="this is a tooltip",
-                want='<button type="button" class="btn btn-secondary" data-bs-toggle="modal" title="this is a tooltip" data-bs-target="#modalExample" ><i class="fas fa-hammer"></i></button>',
+                want=(
+                    '<button type="button" class="btn btn-secondary"'
+                    ' data-bs-toggle="modal" title="this is a tooltip" data-bs-target="#modalExample" '
+                    '><i class="fas fa-hammer"></i></button>'
+                ),
             ),
             Case(
                 "style",
                 style=BootstrapStyleBS5.DANGER,
-                want='<button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modalExample" ><i class="fas fa-hammer"></i></button>',
+                want=(
+                    '<button type="button" class="btn btn-danger"'
+                    ' data-bs-toggle="modal" data-bs-target="#modalExample" '
+                    '><i class="fas fa-hammer"></i></button>'
+                ),
             ),
             Case(
                 "all features",
                 ajax_url="/example/my-view",
                 style=BootstrapStyleBS5.DANGER,
                 tooltip="this is a tooltip",
-                want='<button type="button" class="btn btn-danger" data-ajax_url="/example/my-view"  data-bs-toggle="modal" title="this is a tooltip" data-bs-target="#modalExample" ><i class="fas fa-hammer"></i></button>',
+                want=(
+                    '<button type="button" class="btn btn-danger" data-ajax_url="/example/my-view" '
+                    ' data-bs-toggle="modal" title="this is a tooltip" data-bs-target="#modalExample" '
+                    '><i class="fas fa-hammer"></i></button>'
+                ),
             ),
         ]
 

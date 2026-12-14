@@ -1,7 +1,5 @@
 """Moon models."""
 
-from typing import List, Optional
-
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -163,7 +161,7 @@ class Moon(models.Model):
         except (ObjectDoesNotExist, AttributeError):
             return type(self).objects.none()
 
-    def calc_rarity_class(self) -> Optional[OreRarityClass]:
+    def calc_rarity_class(self) -> OreRarityClass | None:
         """Return rarity class of this moon."""
         try:
             return max(
@@ -175,7 +173,7 @@ class Moon(models.Model):
         except (ObjectDoesNotExist, ValueError):
             return OreRarityClass.NONE
 
-    def calc_value(self) -> Optional[float]:
+    def calc_value(self) -> float | None:
         """Calculate value estimate."""
         try:
             return self.products.aggregate(total_value=self._total_price_db_func())[
@@ -201,7 +199,7 @@ class Moon(models.Model):
         self.save()
 
     def update_products(
-        self, moon_products: List["MoonProduct"], updated_by: Optional[User] = None
+        self, moon_products: list["MoonProduct"], updated_by: User | None = None
     ) -> None:
         """Update products of this moon."""
         with transaction.atomic():
@@ -239,7 +237,7 @@ class Moon(models.Model):
 
     def update_products_from_latest_extraction(
         self, overwrite_survey: bool = False
-    ) -> Optional[bool]:
+    ) -> bool | None:
         """Update products from latest extractions and return if successful."""
         try:
             extraction = self.refinery.extractions.order_by("-started_at").first()
@@ -265,9 +263,6 @@ class MoonProduct(models.Model):
         validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
     )
 
-    def __str__(self):
-        return f"{self.ore_type.name} - {self.amount}"
-
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -276,6 +271,9 @@ class MoonProduct(models.Model):
         ]
         verbose_name = _("moon product")
         verbose_name_plural = _("moons products")
+
+    def __str__(self):
+        return f"{self.ore_type.name} - {self.amount}"
 
     @property
     def amount_percent(self) -> float:

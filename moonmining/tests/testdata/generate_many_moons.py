@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa: E402
 """scripts generates moons for load testing
 
 This script can be executed directly from shell.
@@ -12,7 +12,6 @@ myauth_dir = Path(__file__).parent.parent.parent.parent.parent / "myauth"
 sys.path.insert(0, str(myauth_dir))
 
 import django
-from django.apps import apps
 
 # init and setup django project
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "myauth.settings.local")

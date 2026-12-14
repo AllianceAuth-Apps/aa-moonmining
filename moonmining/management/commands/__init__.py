@@ -1,3 +1,6 @@
+"""Management commands for Moon Mining."""
+
+
 def get_input(text):
-    """wrapped input to enable unit testing / patching"""
+    """Wrap input to enable patching in tests."""
     return input(text)

@@ -3,7 +3,7 @@
 import datetime as dt
 import random
 import urllib.parse
-from typing import Generic, List, TypeVar
+from typing import Generic, TypeVar
 
 import factory
 import factory.fuzzy
@@ -63,7 +63,7 @@ def make_esi_url(path: str) -> str:
     return url
 
 
-def random_percentages(parts: int) -> List[float]:
+def random_percentages(parts: int) -> list[float]:
     percentages = []
     total = 0
     for _ in range(parts):
@@ -224,7 +224,7 @@ class MoonFactory(factory.django.DjangoModelFactory, metaclass=BaseMetaFactory[M
         if not create or extracted is False:
             return
 
-        amount = kwargs["amount"] if "amount" in kwargs else 3
+        amount = kwargs.get("amount", 3)
         for p in random_percentages(amount):
             MoonProductFactory(moon=obj, amount=p)
 

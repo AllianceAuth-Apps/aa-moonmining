@@ -4,7 +4,7 @@ from django.db import models
 
 
 class General(models.Model):
-    """Meta model for global app permissions"""
+    """Meta model for global app permissions."""
 
     class Meta:
         managed = False
@@ -18,3 +18,6 @@ class General(models.Model):
             ("add_refinery_owner", "Can add refinery owner"),
             ("view_moon_ledgers", "Can view moon ledgers"),
         )
+
+    def __str__(self) -> str:
+        return str(self.pk)

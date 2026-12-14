@@ -2,8 +2,8 @@
 
 import datetime as dt
 from collections import defaultdict
+from collections.abc import Iterable
 from http import HTTPStatus
-from typing import Iterable, List, Optional, Set, Tuple
 
 import yaml
 
@@ -84,6 +84,9 @@ class MiningLedgerRecord(models.Model):
         ]
         verbose_name = _("ledger record")
         verbose_name_plural = _("ledger records")
+
+    def __str__(self) -> str:
+        return f"{self.refinery_id}-{self.day}-{self.character_id}-{self.ore_type_id}"
 
 
 class Owner(models.Model):
@@ -196,8 +199,7 @@ class Owner(models.Model):
                 exc_name = type(exc).__name__
                 msg = f"{self}: Failed to fetch refinery with ID {refinery_id} from ESI"
                 message_id = (
-                    f"{__title__}-update_refineries_from_esi-"
-                    f"{refinery_id}-{exc_name}"
+                    f"{__title__}-update_refineries_from_esi-{refinery_id}-{exc_name}"
                 )
                 notify_admins_throttled(
                     message_id=message_id,
@@ -213,7 +215,7 @@ class Owner(models.Model):
         self.last_update_at = now()
         self.save()
 
-    def _fetch_refineries_from_esi(self) -> Set[int]:
+    def _fetch_refineries_from_esi(self) -> set[int]:
         """Fetch and return current refinery IDs with moon drills from ESI."""
         logger.info("%s: Fetching refineries from ESI...", self)
         structures = esi.client.Corporation.GetCorporationsCorporationIdStructures(
@@ -257,7 +259,7 @@ class Owner(models.Model):
         notifications = self._fetch_moon_notifications_from_esi()
         self._store_notifications(notifications)
 
-    def _fetch_moon_notifications_from_esi(self) -> List[object]:
+    def _fetch_moon_notifications_from_esi(self) -> list[object]:
         """Fetch all notifications from ESI for current owner."""
         logger.info("%s: Fetching notifications from ESI...", self)
         all_notifications = esi.client.Character.GetCharactersCharacterIdNotifications(
@@ -272,7 +274,7 @@ class Owner(models.Model):
         ]
         return moon_notifications
 
-    def _store_notifications(self, notifications: List[object]) -> int:
+    def _store_notifications(self, notifications: list[object]) -> int:
         """Store new notifications in database and return count of new objects."""
         # identify new notifications
         existing_notification_ids = set(
@@ -388,7 +390,7 @@ class Owner(models.Model):
         for refinery in self.refineries.all():
             refinery.update_extractions_from_notifications()
 
-    def fetch_mining_ledger_observers_from_esi(self) -> Set[int]:
+    def fetch_mining_ledger_observers_from_esi(self) -> set[int]:
         """Fetch mining ledger observers from ESI and return them."""
         logger.info("%s: Fetching mining observers from ESI...", self)
         observers = esi.client.Industry.GetCorporationCorporationIdMiningObservers(
@@ -501,7 +503,7 @@ class Refinery(models.Model):
         self.ledger_last_update_ok = None
         self.save()
 
-    def _fetch_ledger_from_esi(self) -> List[object]:
+    def _fetch_ledger_from_esi(self) -> list[object]:
         logger.debug("%s: Fetching mining observer records from ESI...", self)
         token = self.owner.fetch_token()
         records = (
@@ -517,12 +519,12 @@ class Refinery(models.Model):
 
         return records
 
-    def _preload_missing_ore_types(self, records: List[object]):
+    def _preload_missing_ore_types(self, records: list[object]):
         EveOreType.objects.bulk_get_or_create_esi(
             ids=[record.type_id for record in records]
         )
 
-    def _store_ledger(self, records: List[object]):
+    def _store_ledger(self, records: list[object]):
         character_2_user = {
             obj[0]: obj[1]
             for obj in CharacterOwnership.objects.values_list(
@@ -565,7 +567,7 @@ class Refinery(models.Model):
         self.save()
 
     def create_extractions_from_esi_response(
-        self, esi_extractions: List[object]
+        self, esi_extractions: list[object]
     ) -> int:
         """Create extractions from an ESI repose and return number of created objs."""
         existing_extractions = set(
@@ -640,8 +642,8 @@ class Refinery(models.Model):
 
     def _find_extraction_in_notifications(
         self, notifications_for_refinery: models.QuerySet["Notification"]
-    ) -> Tuple[Optional[CalculatedExtraction], int]:
-        extraction: Optional[CalculatedExtraction] = None
+    ) -> tuple[CalculatedExtraction | None, int]:
+        extraction: CalculatedExtraction | None = None
         updated_count = 0
         for notif in notifications_for_refinery.order_by("timestamp"):
             if notif.notif_type == NotificationType.MOONMINING_EXTRACTION_STARTED:
@@ -704,8 +706,7 @@ class Refinery(models.Model):
                         updated = Extraction.objects.update_from_calculated(extraction)
                         updated_count += 1 if updated else 0
                         extraction = None
-            else:
-                if notif.notif_type == NotificationType.MOONMINING_EXTRACTION_FINISHED:
-                    extraction = notif.to_calculated_extraction()
+            elif notif.notif_type == NotificationType.MOONMINING_EXTRACTION_FINISHED:
+                extraction = notif.to_calculated_extraction()
 
         return extraction, updated_count

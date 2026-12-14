@@ -1,5 +1,9 @@
+"""Export all moons to a CSV file."""
+
 import csv
 from pathlib import Path
+
+from typing_extensions import override
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import QuerySet
@@ -8,11 +12,14 @@ from moonmining.models import MoonProduct
 
 
 class Command(BaseCommand):
+    """Export all moons to a CSV file."""
+
     help = (
         "Export all moons to a file in CSV format. "
         "Note: The file can be imported with the import command."
     )
 
+    @override
     def add_arguments(self, parser):
         parser.add_argument(
             "path",
@@ -23,6 +30,7 @@ class Command(BaseCommand):
             ),
         )
 
+    @override
     def handle(self, *args, **options):
         path = Path(options["path"])
         try:
@@ -36,7 +44,7 @@ class Command(BaseCommand):
                 )
                 count = products.count()
                 path_str = path.resolve()
-                self.stdout.write((f"Exporting {count:,} moons to: {path_str}"))
+                self.stdout.write(f"Exporting {count:,} moons to: {path_str}")
                 for p in products:
                     row = {
                         "moon_id": p.moon_id,

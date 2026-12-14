@@ -74,10 +74,8 @@ def add_owner(request: HttpRequest, token: Token):
     messages.success(request, f"Update of refineries started for {owner}.")
     if MOONMINING_ADMIN_NOTIFICATIONS_ENABLED:
         notify_admins(
-            message=__(
-                "%(corporation)s was added as new owner by %(user)s."
-                % {"corporation": owner, "user": request.user}
-            ),
+            message=__("%(corporation)s was added as new owner by %(user)s.")
+            % {"corporation": owner, "user": request.user},
             title=f"{__title__}: Owner added: {owner}",
         )
     return redirect("moonmining:index")

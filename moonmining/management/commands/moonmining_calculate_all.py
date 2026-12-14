@@ -1,4 +1,8 @@
+"""Calculate all properties for moons and extractions."""
+
 import logging
+
+from typing_extensions import override
 
 from django.core.management.base import BaseCommand
 
@@ -10,8 +14,11 @@ logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
+    """Calculate all properties for moons and extractions."""
+
     help = "Calculate all properties for moons and extractions."
 
+    @override
     def handle(self, *args, **options):
         moon_count = Moon.objects.count()
         extractions_count = Extraction.objects.count()

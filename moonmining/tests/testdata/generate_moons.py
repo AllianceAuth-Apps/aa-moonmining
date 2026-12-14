@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa: E402
 """scripts generates moons for load testing
 
 This script can be executed directly from shell.
@@ -12,7 +12,6 @@ myauth_dir = Path(__file__).parent.parent.parent.parent.parent / "myauth"
 sys.path.insert(0, str(myauth_dir))
 
 import django
-from django.apps import apps
 
 # init and setup django project
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "myauth.settings.local")
@@ -153,7 +152,7 @@ for moon in random.choices(my_moons, k=MAX_REFINERIES):
                 status=Extraction.Status.COMPLETED,
             )
         )
-print(f"Generating mining ledger...")
+print("Generating mining ledger...")
 
 for refinery in Refinery.objects.select_related("owner__corporation").filter(
     owner__corporation__corporation_id=DUMMY_CORPORATION_ID
@@ -184,7 +183,7 @@ for refinery in Refinery.objects.select_related("owner__corporation").filter(
                     )
 
 
-print(f"Updating calculated properties...")
+print("Updating calculated properties...")
 EveMarketPrice.objects.update_from_esi()
 for moon in my_moons:
     moon.update_calculated_properties()

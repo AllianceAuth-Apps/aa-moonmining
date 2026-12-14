@@ -1,6 +1,6 @@
 """Admin site."""
 
-# pylint: disable = missing-class-docstring, missing-function-docstring
+from typing_extensions import override
 
 from django.contrib import admin
 from django.core.exceptions import ObjectDoesNotExist
@@ -23,11 +23,15 @@ from moonmining.models import (
 
 
 class EveOreTypeExtrasInline(admin.StackedInline):
+    """Ore type extras shown inline."""
+
     model = EveOreTypeExtras
 
 
 @admin.register(EveOreType)
 class EveOreTypeAdmin(admin.ModelAdmin):
+    """Read-only admin for ore types."""
+
     list_display = ("name", "_current_price", "_group", "_pricing_method")
     ordering = ("name",)
     list_filter = (
@@ -37,6 +41,7 @@ class EveOreTypeAdmin(admin.ModelAdmin):
     search_fields = ("name",)
     inlines = [EveOreTypeExtrasInline]
 
+    @override
     def get_queryset(self, request):
         qs = super().get_queryset(request)
         return qs.select_related("extras", "eve_group")
@@ -59,19 +64,25 @@ class EveOreTypeAdmin(admin.ModelAdmin):
         except ObjectDoesNotExist:
             return None
 
+    @override
     def has_add_permission(self, *args, **kwargs) -> bool:
         return False
 
+    @override
     def has_change_permission(self, *args, **kwargs) -> bool:
         return False
 
 
 class ExtractionProductAdmin(admin.TabularInline):
+    """Extraction products shown inline."""
+
     model = ExtractionProduct
 
 
 @admin.register(Extraction)
 class ExtractionAdmin(admin.ModelAdmin):
+    """Read-only admin for extractions."""
+
     list_display = ("chunk_arrival_at", "status", "_owner", "refinery", "_ledger")
     ordering = ("-chunk_arrival_at",)
     list_filter = ("chunk_arrival_at", "status", "refinery__owner", "refinery")
@@ -83,6 +94,7 @@ class ExtractionAdmin(admin.ModelAdmin):
         description=_("Update calculated properties for selected extractions")
     )
     def update_calculated_properties(self, request, queryset):
+        """Start tasks to update calculated properties."""
         num = 0
         for obj in queryset:
             tasks.update_extraction_calculated_properties.delay(extraction_pk=obj.pk)
@@ -101,21 +113,27 @@ class ExtractionAdmin(admin.ModelAdmin):
             return None
         return obj.ledger.exists()
 
+    @override
     def has_change_permission(self, request, obj=None):
         return False
 
+    @override
     def has_add_permission(self, request):
         return False
 
 
 @admin.register(Label)
 class LabelAdmin(admin.ModelAdmin):
+    """Admin for moon labels."""
+
     list_display = ("name", "style")
     fields = ("name", "description", "style")
 
 
 @admin.register(MiningLedgerRecord)
 class MiningLedgerRecordAdmin(admin.ModelAdmin):
+    """Read-only admin for mining ledger records."""
+
     list_display = ("refinery", "day", "user", "character", "ore_type", "quantity")
     ordering = ["refinery", "day", "user", "character", "ore_type"]
     list_filter = (
@@ -126,29 +144,36 @@ class MiningLedgerRecordAdmin(admin.ModelAdmin):
         "ore_type",
     )
 
+    @override
     def get_queryset(self, request):
         qs = super().get_queryset(request)
         return qs.select_related("refinery", "character", "ore_type", "user")
 
+    @override
     def has_add_permission(self, request):
         return False
 
+    @override
     def has_change_permission(self, request, obj=None):
         return False
 
 
 class MoonHasRefineryFilter(admin.SimpleListFilter):
+    """Filter moons by whether they have a refinery."""
+
     title = "has refinery"
     parameter_name = "has_refinery"
 
+    @override
     def lookups(self, request, model_admin):
         return (
             ("yes", _("Yes")),
             ("no", _("No")),
         )
 
+    @override
     def queryset(self, request, queryset):
-        """Return the filtered queryset"""
+        """Return the filtered queryset."""
         if self.value() == "yes":
             return queryset.filter(refinery__isnull=False)
 
@@ -159,20 +184,27 @@ class MoonHasRefineryFilter(admin.SimpleListFilter):
 
 
 class MoonProductAdminInline(admin.TabularInline):
+    """Read-only moon products shown inline."""
+
     model = MoonProduct
 
+    @override
     def has_add_permission(self, request, obj=None):
         return False
 
+    @override
     def has_change_permission(self, request, obj=None):
         return False
 
+    @override
     def has_delete_permission(self, request, obj=None):
         return False
 
 
 @admin.register(Moon)
 class MoonAdmin(admin.ModelAdmin):
+    """Admin for moons."""
+
     list_display = (
         "eve_moon",
         "_constellation",
@@ -222,6 +254,7 @@ class MoonAdmin(admin.ModelAdmin):
         "refinery__owner__corporation__alliance__alliance_name",
     ]
 
+    @override
     def get_queryset(self, request):
         qs = super().get_queryset(request)
         return qs.select_related(
@@ -235,6 +268,7 @@ class MoonAdmin(admin.ModelAdmin):
             "eve_moon__eve_planet__eve_solar_system__eve_constellation__eve_region",
         )
 
+    @override
     def has_add_permission(self, request):
         return False
 
@@ -262,6 +296,7 @@ class MoonAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Update calculated properties for selected moons"))
     def update_calculated_properties(self, request, queryset):
+        """Start tasks to update calculated properties."""
         num = 0
         for obj in queryset:
             tasks.update_moon_calculated_properties.delay(moon_pk=obj.pk)
@@ -274,6 +309,7 @@ class MoonAdmin(admin.ModelAdmin):
         description=_("Update products from latest extraction for selected moons")
     )
     def update_products_from_latest_extraction(self, request, queryset):
+        """Start tasks to update products from the latest extraction."""
         num = 0
         for obj in queryset:
             tasks.update_moon_products_from_latest_extraction.delay(moon_pk=obj.pk)
@@ -286,6 +322,8 @@ class MoonAdmin(admin.ModelAdmin):
 
 @admin.register(Notification)
 class NotificationAdmin(admin.ModelAdmin):
+    """Read-only admin for notifications."""
+
     list_display = (
         "notification_id",
         "owner",
@@ -297,15 +335,19 @@ class NotificationAdmin(admin.ModelAdmin):
     ordering = ["-timestamp"]
     list_filter = ("owner", "notif_type")
 
+    @override
     def has_change_permission(self, request, obj=None):
         return False
 
+    @override
     def has_add_permission(self, request):
         return False
 
 
 @admin.register(Owner)
 class OwnerAdmin(admin.ModelAdmin):
+    """Admin for owners."""
+
     list_display = (
         "__str__",
         "_alliance",
@@ -329,17 +371,21 @@ class OwnerAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Update selected owners from ESI"))
     def update_owner(self, request, queryset):
+        """Start tasks to update owners from ESI."""
         for obj in queryset:
             tasks.update_owner.delay(obj.pk)
             text = _("Started updating owner %s.") % obj
             self.message_user(request, text)
 
+    @override
     def has_add_permission(self, request):
         return False
 
+    @override
     def get_readonly_fields(self, request, obj=None):
         if obj:  # editing an existing object
-            return tuple(self.readonly_fields) + (
+            return (
+                *self.readonly_fields,
                 "corporation",
                 "character_ownership",
                 "last_update_at",
@@ -350,6 +396,8 @@ class OwnerAdmin(admin.ModelAdmin):
 
 @admin.register(Refinery)
 class RefineryAdmin(admin.ModelAdmin):
+    """Read-only admin for refineries."""
+
     list_display = (
         "name",
         "moon",
@@ -364,15 +412,18 @@ class RefineryAdmin(admin.ModelAdmin):
         "ledger_last_update_ok",
     )
 
+    @override
     def get_queryset(self, request):
         qs = super().get_queryset(request)
         return qs.select_related(
             "moon", "moon__eve_moon", "eve_type", "owner", "owner__corporation"
         )
 
+    @override
     def has_change_permission(self, request, obj=None):
         return False
 
+    @override
     def has_add_permission(self, request):
         return False
 
@@ -382,6 +433,7 @@ class RefineryAdmin(admin.ModelAdmin):
         description=_("Update mining ledger for selected refineries from ESI")
     )
     def update_mining_ledger(self, request, queryset):
+        """Start tasks to update mining ledgers from ESI."""
         for obj in queryset:
             tasks.update_mining_ledger_for_refinery.delay(obj.id)
             text = _("Started updating mining ledger %s.") % obj

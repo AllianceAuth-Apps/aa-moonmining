@@ -1,9 +1,9 @@
 """Moon views."""
 
 from enum import Enum
-from typing import Union
 
 from django_datatables_view.base_datatable_view import BaseDatatableView
+from typing_extensions import override
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
@@ -41,7 +41,6 @@ class MoonsCategory(str, helpers.EnumToDict, Enum):
     OURS = "our_moons"
 
 
-# pylint: disable = too-many-ancestors
 class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableView):
     """A datatable view for rendering a moons list."""
 
@@ -83,6 +82,7 @@ class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableVie
         "",
     ]
 
+    @override
     def get_initial_queryset(self) -> QuerySet:
         return self.initial_queryset(
             category=self.kwargs["category"], user=self.request.user
@@ -135,8 +135,7 @@ class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableVie
         if (
             moons_category is MoonsCategory.OURS
             and user.has_perm("moonmining.extractions_access")
-            or user.has_perm("moonmining.view_all_moons")
-        ):
+        ) or user.has_perm("moonmining.view_all_moons"):
             return moon_query.filter(refinery__isnull=False)
 
         if moons_category is MoonsCategory.UPLOADS and user.has_perm(
@@ -171,9 +170,9 @@ class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableVie
             "eve_moon__eve_planet__eve_solar_system__eve_constellation__eve_region__name",
         )
 
-        if ore_type_name := self.request.GET.get("columns[16][search][value]"):
-            if ore_type_name := ore_type_name.removeprefix("^").removesuffix("$"):
-                qs = qs.filter(products__ore_type__name__in=[ore_type_name])
+        ore_type_name = self.request.GET.get("columns[16][search][value]", "")
+        if ore_type_name := ore_type_name.removeprefix("^").removesuffix("$"):
+            qs = qs.filter(products__ore_type__name__in=[ore_type_name])
 
         if search := self.request.GET.get("search[value]", None):
             qs = qs.filter(
@@ -211,8 +210,8 @@ class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableVie
             kwargs = {f"{field}__istartswith": my_filter}
         return qs.filter(**kwargs)
 
-    # pylint: disable = too-many-return-statements
-    def render_column(self, row, column) -> Union[str, dict]:
+    @override
+    def render_column(self, row, column) -> str | dict:
         if column == "id":
             return row.pk
 
@@ -287,7 +286,7 @@ class MoonListJson(PermissionRequiredMixin, LoginRequiredMixin, BaseDatatableVie
         details_html += moon_details_button_html(row)
         return details_html
 
-    def _render_refinery(self, row, column) -> Union[str, dict]:
+    def _render_refinery(self, row, column) -> str | dict:
         if row.has_refinery:
             refinery = row.refinery
             refinery_html = refinery.name_html()
@@ -320,11 +319,10 @@ def moons_fdd_data(request: HttpRequest, category: str) -> JsonResponse:
     if columns := request.GET.get("columns"):
         for column in columns.split(","):
             options = _calc_options(request, qs, column)
-            result[column] = sorted(list(set(options)), key=str.casefold)
+            result[column] = sorted(set(options), key=str.casefold)
     return JsonResponse(result, safe=False)
 
 
-# pylint: disable = too-many-return-statements
 def _calc_options(request: HttpRequest, qs: QuerySet, column: str) -> QuerySet:
     if column == "alliance_name":
         return qs.exclude(

@@ -40,7 +40,7 @@ class TestMoonminingExportMoons(NoSocketsTestCase):
             self.assertTrue(path.exists())
             with path.open("r", newline="") as f:
                 reader = csv.DictReader(f)
-                rows = [row for row in reader]
+                rows = list(reader)
 
             self.assertEqual(len(rows), 1)
             row = rows[0]

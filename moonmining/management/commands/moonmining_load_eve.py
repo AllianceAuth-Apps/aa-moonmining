@@ -1,3 +1,7 @@
+"""Preload data like ore types from ESI."""
+
+from typing_extensions import override
+
 from django.core.management.base import BaseCommand
 from eveuniverse.models import EveType
 from eveuniverse.tasks import update_or_create_eve_object
@@ -12,8 +16,11 @@ logger = get_extension_logger(__name__)
 
 
 class Command(BaseCommand):
+    """Preload data like ore types from ESI."""
+
     help = "Preloads data like ore types from ESI."
 
+    @override
     def handle(self, *args, **options):
         self.stdout.write("Loading all ore types from ESI. This can take a while.")
         ore_types_count = EveOreType.objects.count()
