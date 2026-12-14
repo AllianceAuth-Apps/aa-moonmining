@@ -255,3 +255,58 @@ class TestExtractionLedgerData(TestCase):
         )
         # then
         self.assertEqual(response.status_code, HTTPStatus.FOUND)
+
+
+class TestExtractionsDataCategories(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.factory = RequestFactory()
+        cls.user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+            ],
+        )
+        cls.upcoming = ExtractionFactory(
+            started_at=now() - dt.timedelta(days=10),
+            chunk_arrival_at=now() + dt.timedelta(days=1),
+            auto_fracture_at=now() + dt.timedelta(days=1, hours=3),
+            status=Extraction.Status.STARTED,
+        )
+        cls.past = ExtractionFactory(
+            started_at=now() - dt.timedelta(days=30),
+            chunk_arrival_at=now() - dt.timedelta(days=5),
+            auto_fracture_at=now() - dt.timedelta(days=5, hours=-3),
+            status=Extraction.Status.COMPLETED,
+        )
+        cls.canceled = ExtractionFactory(
+            started_at=now() - dt.timedelta(days=10),
+            chunk_arrival_at=now() + dt.timedelta(days=2),
+            auto_fracture_at=now() + dt.timedelta(days=2, hours=3),
+            status=Extraction.Status.CANCELED,
+        )
+
+    def _get_extraction_pks(self, category) -> set[int]:
+        request = self.factory.get("/")
+        request.user = self.user
+        response = moonmining.views.extractions.extractions_data(request, category)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        return set(json_response_to_dict(response).keys())
+
+    def test_should_return_upcoming_extractions(self):
+        # when
+        got = self._get_extraction_pks(
+            moonmining.views.extractions.ExtractionsCategory.UPCOMING
+        )
+        # then
+        self.assertSetEqual(got, {self.upcoming.pk})
+
+    def test_should_return_past_and_canceled_extractions(self):
+        # when
+        got = self._get_extraction_pks(
+            moonmining.views.extractions.ExtractionsCategory.PAST
+        )
+        # then
+        self.assertSetEqual(got, {self.past.pk, self.canceled.pk})

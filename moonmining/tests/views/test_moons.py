@@ -1,18 +1,25 @@
 from http import HTTPStatus
+from unittest.mock import patch
 
+from django.contrib import messages
+from django.contrib.messages import get_messages
 from django.test import RequestFactory, TestCase
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
 
 from app_utils.testdata_factories import UserMainFactory
 from app_utils.testing import json_response_to_python
 
-from moonmining.models import Owner
+from moonmining.models import Extraction, Owner
 from moonmining.tests import helpers
 from moonmining.tests.testdata.factories import (
+    EveOreTypeFactory,
+    ExtractionFactory,
     LabelFactory,
     MoonFactory,
+    MoonProductFactory,
     OwnerFactory,
     RefineryFactory,
+    UserMainMemberFactory,
 )
 from moonmining.views import moons
 
@@ -113,6 +120,109 @@ class TestMoonsData(TestCase):
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertSetEqual(_response_to_ids(response), {moon.id})
 
+    def test_should_return_no_moons_when_user_lacks_permission_for_category(self):
+        # given
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=["moonmining.basic_access"],
+        )
+        MoonFactory()
+        request = self.factory.get("/")
+        request.user = user
+        my_view = moons.MoonListJson.as_view()
+
+        # when
+        response = my_view(request, category=moons.MoonsCategory.ALL)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertSetEqual(_response_to_ids(response), set())
+
+    def test_should_return_our_moons_when_user_can_view_all_moons(self):
+        # given
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=["moonmining.basic_access", "moonmining.view_all_moons"],
+        )
+        moon = MoonFactory()
+        MoonFactory()
+        RefineryFactory(moon=moon)
+        request = self.factory.get("/")
+        request.user = user
+        my_view = moons.MoonListJson.as_view()
+
+        # when
+        response = my_view(request, category=moons.MoonsCategory.OURS)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertSetEqual(_response_to_ids(response), {moon.id})
+
+
+class TestMoonsDataFilter(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.factory = RequestFactory()
+
+    def setUp(self) -> None:
+        self.user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=["moonmining.basic_access", "moonmining.view_all_moons"],
+        )
+        self.moon_1 = MoonFactory(
+            eve_moon__name="Alpha I - Moon 1",
+            eve_moon__eve_planet__eve_solar_system=EveSolarSystemFactory(name="Alpha"),
+            create_products=False,
+        )
+        self.moon_2 = MoonFactory(
+            eve_moon__name="Alphabet I - Moon 1",
+            eve_moon__eve_planet__eve_solar_system=EveSolarSystemFactory(
+                name="Alphabet"
+            ),
+            create_products=False,
+        )
+
+    def _get_moon_ids(self, params: dict) -> set[int]:
+        request = self.factory.get("/", params)
+        request.user = self.user
+        my_view = moons.MoonListJson.as_view()
+        response = my_view(request, category=moons.MoonsCategory.ALL)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        return _response_to_ids(response)
+
+    def test_should_filter_column_by_prefix(self):
+        # when
+        got = self._get_moon_ids({"columns[7][search][value]": "Alpha"})
+        # then
+        self.assertSetEqual(got, {self.moon_1.id, self.moon_2.id})
+
+    def test_should_filter_column_by_regex(self):
+        # when
+        got = self._get_moon_ids(
+            {
+                "columns[7][search][value]": "^Alpha$",
+                "columns[7][search][regex]": "true",
+            }
+        )
+        # then
+        self.assertSetEqual(got, {self.moon_1.id})
+
+    def test_should_filter_by_ore_type(self):
+        # given
+        ore_type = EveOreTypeFactory(name="Cinnabar")
+        MoonProductFactory(moon=self.moon_2, ore_type=ore_type)
+        # when
+        got = self._get_moon_ids({"columns[16][search][value]": "^Cinnabar$"})
+        # then
+        self.assertSetEqual(got, {self.moon_2.id})
+
+    def test_should_filter_by_global_search(self):
+        # when
+        got = self._get_moon_ids({"search[value]": "Alphabet"})
+        # then
+        self.assertSetEqual(got, {self.moon_2.id})
+
 
 class TestMoonInfo(TestCase):
     def test_should_open_page(self):
@@ -201,3 +311,88 @@ class TestMoonsDataFdd(TestCase):
         self.assertListEqual(data["has_refinery_str"], ["no", "yes"])
         self.assertListEqual(data["has_extraction_str"], [])
         self.assertIn("ERROR", data["invalid_column"][0])
+
+    def test_should_return_has_extraction_options_when_user_has_permission(self):
+        # given
+        moon_1 = MoonFactory()
+        MoonFactory()
+        ExtractionFactory(
+            refinery=RefineryFactory(moon=moon_1), status=Extraction.Status.STARTED
+        )
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.view_all_moons",
+                "moonmining.extractions_access",
+            ],
+        )
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(
+            f"/moonmining/moons_fdd_data/{moons.MoonsCategory.ALL.value}"
+            "?columns=has_extraction_str"
+        )
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        data = json_response_to_python(response)
+        self.assertListEqual(data["has_extraction_str"], ["no", "yes"])
+
+    def test_should_return_ore_type_options(self):
+        # given
+        moon = MoonFactory(create_products=False)
+        MoonProductFactory(moon=moon, ore_type=EveOreTypeFactory(name="Cinnabar"))
+        MoonProductFactory(moon=moon, ore_type=EveOreTypeFactory(name="Bitumens"))
+        user = UserMainFactory(
+            main_character__scopes=Owner.esi_scopes(),
+            permissions__=["moonmining.basic_access", "moonmining.view_all_moons"],
+        )
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(
+            f"/moonmining/moons_fdd_data/{moons.MoonsCategory.ALL.value}"
+            "?columns=ore_type_dummy"
+        )
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        data = json_response_to_python(response)
+        self.assertListEqual(data["ore_type_dummy"], ["Bitumens", "Cinnabar"])
+
+
+@patch("moonmining.views.moons.tasks.process_survey_input")
+class TestUploadSurvey(TestCase):
+    def test_should_start_processing_when_survey_is_valid(self, mock_task):
+        # given
+        user = UserMainMemberFactory()
+        self.client.force_login(user)
+
+        # when
+        response = self.client.post("/moonmining/upload_survey", {"scan": "dummy"})
+
+        # then
+        self.assertRedirects(
+            response, "/moonmining/moons", fetch_redirect_response=False
+        )
+        mock_task.delay.assert_called_once_with("dummy", user.pk)
+        levels = [m.level for m in get_messages(response.wsgi_request)]
+        self.assertListEqual(levels, [messages.SUCCESS])
+
+    def test_should_show_error_when_survey_is_empty(self, mock_task):
+        # given
+        user = UserMainMemberFactory()
+        self.client.force_login(user)
+
+        # when
+        response = self.client.post("/moonmining/upload_survey", {"scan": ""})
+
+        # then
+        self.assertRedirects(
+            response, "/moonmining/moons", fetch_redirect_response=False
+        )
+        self.assertFalse(mock_task.delay.called)
+        levels = [m.level for m in get_messages(response.wsgi_request)]
+        self.assertListEqual(levels, [messages.ERROR])
