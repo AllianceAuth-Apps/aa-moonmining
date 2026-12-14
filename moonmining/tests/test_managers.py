@@ -167,3 +167,35 @@ class TestProcessSurveyInput(NoSocketsTestCase):
         self.assertEqual(m2.products.get(ore_type_id=45494).amount, 0.23)
         self.assertEqual(m2.products.get(ore_type_id=46676).amount, 0.21)
         self.assertEqual(m2.products.get(ore_type_id=46678).amount, 0.29)
+
+    @patch(MANAGERS_PATH + ".notify", spec=True)
+    def test_should_reject_moon_that_appears_more_than_once(self, mock_notify):
+        # given
+        user = UserMainMemberFactory()
+        EveMoonFactory(id=40161708, name="Auga V - Moon 1")
+        EveMoonFactory(id=40161709, name="Auga V - Moon 2")
+        EveOreTypeFactory(id=45492, name="Bitumens")
+        EveOreTypeFactory(id=45506, name="Cinnabar")
+        EveOreTypeFactory(id=46676, name="Cubic Bistot")
+        rows = [
+            ["Auga V - Moon 1"],
+            ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
+            ["Auga V - Moon 2"],
+            ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "40161709"],
+            ["Auga V - Moon 1"],
+            ["", "Cubic Bistot", "0.81", "46676", "30002542", "40161707", "40161708"],
+        ]
+        scans = "\n".join("\t".join(row) for row in rows)
+
+        # when
+        result = Moon.objects.update_moons_from_survey(scans, user)
+
+        # then
+        self.assertFalse(result)
+        self.assertFalse(Moon.objects.filter(pk=40161708).exists())
+        m2 = Moon.objects.get(pk=40161709)
+        self.assertEqual(m2.products.get(ore_type_id=45492).amount, 0.27)
+        message = mock_notify.call_args.kwargs["message"]
+        self.assertIn("#1: Auga V - Moon 1: FAILED - duplicate moon", message)
+        self.assertIn("#2: Auga V - 2: OK", message)
+        self.assertIn("#3: Auga V - Moon 1: FAILED - duplicate moon", message)

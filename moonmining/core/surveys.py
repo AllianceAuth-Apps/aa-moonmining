@@ -35,10 +35,4 @@ def parse(scans: str) -> tuple:
 
 
 def _find_lines_that_start_a_scan(lines):
-    sub_lists = []
-    for line in lines:
-        if line[0] == "":
-            pass
-        else:
-            sub_lists.append(lines.index(line))
-    return sub_lists
+    return [idx for idx, line in enumerate(lines) if line[0] != ""]

@@ -96,13 +96,13 @@ class TestParse(SimpleTestCase):
         self.assertEqual(parsed_surveys, [[MOON_1], [MOON_2, PRODUCT_2A]])
         self.assertEqual(error_name, "")
 
-    def test_should_mis_split_moons_with_same_name_row(self):
-        # given: lines.index() finds the first of two equal name rows
+    def test_should_split_moons_with_same_name_row(self):
+        # given
         scans = _survey_text(HEADER, MOON_1, PRODUCT_1A, MOON_1, PRODUCT_1B)
         # when
         parsed_surveys, error_name = surveys.parse(scans)
         # then
-        self.assertEqual(parsed_surveys, [[], [MOON_1, PRODUCT_1A, MOON_1, PRODUCT_1B]])
+        self.assertEqual(parsed_surveys, [[MOON_1, PRODUCT_1A], [MOON_1, PRODUCT_1B]])
         self.assertEqual(error_name, "")
 
     def test_should_drop_product_rows_before_first_moon(self):

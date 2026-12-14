@@ -1,6 +1,6 @@
 """Managers."""
 
-from collections import namedtuple
+from collections import Counter, namedtuple
 from typing import Any
 
 from typing_extensions import override
@@ -146,7 +146,18 @@ class MoonManagerBase(models.Manager):
 
         overall_success = True
         process_results = []
+        moon_name_counts = Counter(survey[0][0] for survey in surveys)
         for survey in surveys:
+            moon_name = survey[0][0]
+            if moon_name_counts[moon_name] > 1:
+                overall_success = False
+                process_results.append(
+                    SurveyProcessResult(
+                        moon_name=moon_name, success=False, error_name="duplicate moon"
+                    )
+                )
+                continue
+
             try:
                 moon: Moon = self._get_or_create_from_survey(survey)
                 moon_products = self._extract_moon_products(survey, moon)
