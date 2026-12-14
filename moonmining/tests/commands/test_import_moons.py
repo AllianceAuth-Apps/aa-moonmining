@@ -172,6 +172,21 @@ class TestImportMoons(NoSocketsTestCase):
                 "moonmining_import_moons", str(self.import_file), stdout=self.out
             )
 
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: False)
+    def test_should_import_when_esi_is_offline_and_check_is_disabled(self):
+        # when
+        call_command(
+            "moonmining_import_moons",
+            str(self.import_file),
+            "--disable-esi-check",
+            stdout=self.out,
+        )
+
+        # then
+        self.assertSetEqual(
+            set(Moon.objects.values_list("pk", flat=True)), {40161708, 40161709}
+        )
+
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
     def test_should_abort_when_file_has_no_valid_rows(self):
         # given
@@ -186,6 +201,59 @@ class TestImportMoons(NoSocketsTestCase):
                 call_command(
                     "moonmining_import_moons", str(import_file), stdout=self.out
                 )
+
+    def _import_rows(self, rows: str):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            import_file = Path(temp_dir) / "moons.csv"
+            import_file.write_text(
+                "moon_id,ore_type_id,amount\n" + rows, encoding="utf-8"
+            )
+            call_command("moonmining_import_moons", str(import_file), stdout=self.out)
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_abort_with_line_number_when_field_is_missing(self):
+        # when/then
+        with self.assertRaisesMessage(
+            CommandError, 'Invalid row in line 3: missing field "amount"'
+        ):
+            self._import_rows("40161708,45506,0.19\n40161709,45492\n")
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_abort_with_line_number_when_value_is_invalid(self):
+        # when/then
+        with self.assertRaisesMessage(
+            CommandError, "Invalid row in line 3: invalid value for \"amount\": 'abc'"
+        ):
+            self._import_rows("40161708,45506,0.19\n40161709,45492,abc\n")
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_abort_with_line_number_when_amount_is_out_of_range(self):
+        # when/then
+        with self.assertRaisesMessage(
+            CommandError,
+            'Invalid row in line 3: "amount" must be between 0 and 1, got nan',
+        ):
+            self._import_rows("40161708,45506,0.19\n40161709,45492,nan\n")
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_not_import_any_moon_when_aborted(self):
+        # when
+        with self.assertRaises(CommandError):
+            self._import_rows("40161708,45506,0.19\n40161709,45492,abc\n")
+
+        # then
+        self.assertFalse(Moon.objects.exists())
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    @patch(MODULE_PATH + ".Command.update_moons", side_effect=KeyboardInterrupt)
+    def test_should_not_report_done_when_aborted(self, mock_update_moons):
+        # when
+        call_command("moonmining_import_moons", str(self.import_file), stdout=self.out)
+
+        # then
+        output = self.out.getvalue()
+        self.assertIn("Aborted", output)
+        self.assertNotIn("DONE", output)
 
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
     @patch(MODULE_PATH + ".EveOreType.objects.update_current_prices")
