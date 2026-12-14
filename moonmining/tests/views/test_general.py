@@ -7,6 +7,7 @@ from django.test import RequestFactory
 from django.urls import reverse
 from esi.models import Token
 
+from allianceauth.eveonline.models import EveCorporationInfo
 from app_utils.testdata_factories import (
     EveCharacterFactory,
     EveCorporationInfoFactory,
@@ -66,6 +67,63 @@ class TestUserWithAddOwnerPermission(NoSocketsTestCase):
             corporation__corporation_id=self.character.corporation_id
         )
         self.assertEqual(obj.character_ownership, self.character.character_ownership)
+
+    @patch(MODULE_PATH + ".notify_admins")
+    @patch(MODULE_PATH + ".tasks.update_owner")
+    @patch(MODULE_PATH + ".messages")
+    def test_should_create_missing_corporation_when_adding_owner(
+        self, mock_messages, mock_update_owner, mock_notify_admins
+    ):
+        # given
+        corporation_id = self.character.corporation_id
+        EveCorporationInfo.objects.filter(corporation_id=corporation_id).delete()
+        token = self.user.token_set.first()
+        request = self.factory.get(reverse("moonmining:add_owner"))
+        request.user = self.user
+        request.token = token
+        middleware = SessionMiddleware(Mock())
+        middleware.process_request(request)
+        orig_view = general.add_owner.__wrapped__.__wrapped__.__wrapped__
+
+        # when
+        with patch(
+            MODULE_PATH + ".EveCorporationInfo.objects.create_corporation",
+            side_effect=lambda corp_id: EveCorporationInfoFactory(
+                corporation_id=corp_id
+            ),
+        ) as mock_create_corporation:
+            response = orig_view(request, token)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+        mock_create_corporation.assert_called_once_with(corporation_id)
+        self.assertTrue(
+            Owner.objects.filter(corporation__corporation_id=corporation_id).exists()
+        )
+
+    @patch(MODULE_PATH + ".MOONMINING_ADMIN_NOTIFICATIONS_ENABLED", False)
+    @patch(MODULE_PATH + ".notify_admins")
+    @patch(MODULE_PATH + ".tasks.update_owner")
+    @patch(MODULE_PATH + ".messages")
+    def test_should_not_notify_admins_when_disabled(
+        self, mock_messages, mock_update_owner, mock_notify_admins
+    ):
+        # given
+        token = self.user.token_set.first()
+        request = self.factory.get(reverse("moonmining:add_owner"))
+        request.user = self.user
+        request.token = token
+        middleware = SessionMiddleware(Mock())
+        middleware.process_request(request)
+        orig_view = general.add_owner.__wrapped__.__wrapped__.__wrapped__
+
+        # when
+        response = orig_view(request, token)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
+        self.assertTrue(mock_update_owner.delay.called)
+        self.assertFalse(mock_notify_admins.called)
 
     @patch(MODULE_PATH + ".tasks.update_owner")
     @patch(MODULE_PATH + ".messages")

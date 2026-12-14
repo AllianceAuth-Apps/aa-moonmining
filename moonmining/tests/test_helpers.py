@@ -1,10 +1,15 @@
 import datetime as dt
+from http import HTTPStatus
+
+import pook
 
 from django.test import TestCase, tag
+from eveuniverse.tests.testdata.factories_2 import EveEntityCharacterFactory
 
 from app_utils.testdata_factories import UserMainFactory
 
 from moonmining import helpers
+from moonmining.tests.testdata.factories import make_esi_url
 
 
 class TestRoundDatetime(TestCase):
@@ -56,3 +61,32 @@ class TestUserPermLookup(TestCase):
             }
         }
         self.assertDictEqual(result, excepted)
+
+
+class TestEveEntityGetOrCreateEsiSafe(TestCase):
+    def test_should_return_existing_entity(self):
+        # given
+        character = EveEntityCharacterFactory()
+        # when
+        result = helpers.eve_entity_get_or_create_esi_safe(character.id)
+        # then
+        self.assertEqual(result, character)
+
+    def test_should_return_none_when_id_is_none(self):
+        # when
+        result = helpers.eve_entity_get_or_create_esi_safe(None)
+        # then
+        self.assertIsNone(result)
+
+    @pook.on
+    def test_should_return_none_when_esi_fails(self):
+        # given
+        pook.post(
+            make_esi_url("universe/names"),
+            reply=HTTPStatus.INTERNAL_SERVER_ERROR,
+            response_json={"error": "some error"},
+        )
+        # when
+        result = helpers.eve_entity_get_or_create_esi_safe(90_000_001)
+        # then
+        self.assertIsNone(result)
