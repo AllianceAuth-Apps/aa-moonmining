@@ -7,7 +7,7 @@ from eveuniverse.tests.testdata.factories_2 import EveTypeFactory
 from app_utils.testing import NoSocketsTestCase
 
 from moonmining.constants import EveGroupId
-from moonmining.core import CalculatedExtractionProduct
+from moonmining.core.extractions import CalculatedExtractionProduct
 from moonmining.models import OreRarityClass
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,

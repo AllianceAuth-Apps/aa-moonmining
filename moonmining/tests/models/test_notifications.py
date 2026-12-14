@@ -5,7 +5,10 @@ from eveuniverse.tests.testdata.factories_2 import EveEntityCharacterFactory
 
 from app_utils.testing import NoSocketsTestCase
 
-from moonmining.core import CalculatedExtraction, CalculatedExtractionProduct
+from moonmining.core.extractions import (
+    CalculatedExtraction,
+    CalculatedExtractionProduct,
+)
 from moonmining.models import NotificationType
 from moonmining.tests.testdata.factories import MoonNotificationFactory, RefineryFactory
 

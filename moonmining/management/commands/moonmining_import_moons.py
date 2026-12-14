@@ -12,7 +12,7 @@ from eveuniverse.models import EveMoon
 
 from allianceauth.services.hooks import get_extension_logger
 
-from moonmining.core import CalculatedMoonProduct
+from moonmining.core.extractions import CalculatedMoonProduct
 from moonmining.models import EveOreType, Moon, MoonProduct
 
 logger = get_extension_logger(__name__)

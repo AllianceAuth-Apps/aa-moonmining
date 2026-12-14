@@ -24,7 +24,7 @@ from moonmining.app_settings import (
     MOONMINING_USE_REPROCESS_PRICING,
 )
 from moonmining.constants import EveCategoryId
-from moonmining.core import CalculatedExtraction
+from moonmining.core.extractions import CalculatedExtraction
 from moonmining.helpers import eve_entity_get_or_create_esi_safe
 
 MAX_THREAD_WORKERS = 20
