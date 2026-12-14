@@ -245,6 +245,17 @@ class TestImportMoons(NoSocketsTestCase):
         self.assertFalse(Moon.objects.exists())
 
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    @patch(MODULE_PATH + ".Command.update_moons", side_effect=KeyboardInterrupt)
+    def test_should_not_report_done_when_aborted(self, mock_update_moons):
+        # when
+        call_command("moonmining_import_moons", str(self.import_file), stdout=self.out)
+
+        # then
+        output = self.out.getvalue()
+        self.assertIn("Aborted", output)
+        self.assertNotIn("DONE", output)
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
     @patch(MODULE_PATH + ".EveOreType.objects.update_current_prices")
     @patch(MODULE_PATH + ".EveOreType.objects.get_or_create_esi")
     def test_should_update_prices_when_new_ore_types_were_created(

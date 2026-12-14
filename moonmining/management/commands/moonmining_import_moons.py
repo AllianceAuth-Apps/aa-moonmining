@@ -48,7 +48,7 @@ class Command(BaseCommand):
     @override
     def handle(self, *args, **options):
         if not options["disable_esi_check"] and not is_esi_online():
-            raise CommandError("ESI if offline. Aborting")
+            raise CommandError("ESI is offline. Aborting")
 
         path = Path(options["path"])
         if not path.exists():
@@ -71,6 +71,7 @@ class Command(BaseCommand):
             self.update_moons(moons)
         except KeyboardInterrupt:
             self.stdout.write(self.style.WARNING("Aborted"))
+            return
 
         self.stdout.write(self.style.SUCCESS("DONE"))
 
