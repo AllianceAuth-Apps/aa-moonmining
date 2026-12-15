@@ -93,8 +93,8 @@ class MiningLedgerRecordManager(models.Manager):
             .get_queryset()
             .select_related("ore_type", "ore_type__extras")
             .annotate(unit_price=F("ore_type__extras__current_price"))
-            .annotate(total_price=Sum(sum_price, distinct=True))
-            .annotate(total_volume=Sum(sum_volume, distinct=True))
+            .annotate(total_price=Sum(sum_price))
+            .annotate(total_volume=Sum(sum_volume))
         )
 
 
@@ -345,12 +345,6 @@ class ExtractionManagerBase(models.Manager):
         needs_update = False
         if calculated.canceled_at and not extraction.canceled_at:
             extraction.canceled_at = calculated.canceled_at
-            needs_update = True
-
-        if calculated.canceled_by and not extraction.canceled_by:
-            extraction.canceled_by = eve_entity_get_or_create_esi_safe(
-                calculated.canceled_by
-            )
             needs_update = True
 
         if calculated.canceled_by and not extraction.canceled_by:

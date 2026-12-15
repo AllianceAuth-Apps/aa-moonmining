@@ -1,6 +1,7 @@
 import datetime as dt
 from unittest.mock import patch
 
+from django.db.models import Sum
 from django.test import TestCase
 from django.utils.timezone import now
 from eveuniverse.tests.testdata.factories_2 import (
@@ -15,10 +16,17 @@ from moonmining.core.extractions import (
     CalculatedExtraction,
     CalculatedExtractionProduct,
 )
-from moonmining.models import EveOreType, EveOreTypeExtras, Extraction, Moon
+from moonmining.models import (
+    EveOreType,
+    EveOreTypeExtras,
+    Extraction,
+    MiningLedgerRecord,
+    Moon,
+)
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,
     ExtractionFactory,
+    MiningLedgerRecordFactory,
     OreTypeMaterialFactory,
     RefineryFactory,
     UserMainMemberFactory,
@@ -218,6 +226,134 @@ class TestExtractionManagerUpdateFromCalculated(NoSocketsTestCase):
         self.assertFalse(result)
         extraction.refresh_from_db()
         self.assertEqual(extraction.started_by, started_by)
+
+    def test_should_add_missing_canceled_by_on_later_update(self):
+        # given
+        canceled_at = now()
+        extraction = ExtractionFactory(
+            status=Extraction.Status.CANCELED,
+            canceled_at=canceled_at,
+            canceled_by=None,
+            create_products=False,
+        )
+        character = EveEntityCharacterFactory()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.CANCELED,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            canceled_at=canceled_at,
+            canceled_by=character.id,
+        )
+
+        # when
+        result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertTrue(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.canceled_by, character)
+
+    def test_should_not_overwrite_existing_canceled_by(self):
+        # given
+        canceled_at = now()
+        canceled_by = EveEntityCharacterFactory()
+        extraction = ExtractionFactory(
+            status=Extraction.Status.CANCELED,
+            canceled_at=canceled_at,
+            canceled_by=canceled_by,
+            create_products=False,
+        )
+        other_character = EveEntityCharacterFactory()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.CANCELED,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            canceled_at=canceled_at,
+            canceled_by=other_character.id,
+        )
+
+        # when
+        result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertFalse(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.canceled_by, canceled_by)
+
+    def test_should_cancel_extraction_when_canceled_by_can_not_be_resolved(self):
+        # given
+        extraction = ExtractionFactory(
+            status=Extraction.Status.STARTED, create_products=False
+        )
+        canceled_at = now()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.CANCELED,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            canceled_at=canceled_at,
+            canceled_by=90_000_001,
+        )
+
+        # when
+        with patch(
+            MANAGERS_PATH + ".eve_entity_get_or_create_esi_safe", return_value=None
+        ):
+            result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertTrue(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.status, Extraction.Status.CANCELED)
+        self.assertEqual(extraction.canceled_at, canceled_at)
+        self.assertIsNone(extraction.canceled_by)
+
+
+class TestMiningLedgerRecordManager(NoSocketsTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.refinery = RefineryFactory()
+
+    def _create_equal_records(self):
+        ore_type = EveOreTypeFactory(volume=10, create_price__average_price=20)
+        for day in (1, 2):
+            MiningLedgerRecordFactory(
+                refinery=self.refinery,
+                day=dt.date(2021, 1, day),
+                ore_type=ore_type,
+                quantity=100,
+            )
+
+    def test_should_calculate_price_and_volume_per_record(self):
+        # given
+        self._create_equal_records()
+        # when
+        records = list(MiningLedgerRecord.objects.all())
+        # then
+        self.assertEqual([obj.total_volume for obj in records], [1000, 1000])
+        self.assertEqual([obj.total_price for obj in records], [2000, 2000])
+
+    def test_should_add_up_equal_records_in_full(self):
+        # given
+        self._create_equal_records()
+        # when
+        totals = MiningLedgerRecord.objects.aggregate(
+            price=Sum("total_price"), volume=Sum("total_volume")
+        )
+        # then
+        self.assertEqual(totals, {"price": 4000, "volume": 2000})
+
+    def test_should_return_zero_price_when_ore_has_no_price(self):
+        # given
+        MiningLedgerRecordFactory(
+            refinery=self.refinery,
+            ore_type=EveOreTypeFactory(volume=10, create_price=False),
+            quantity=100,
+        )
+        # when
+        record = MiningLedgerRecord.objects.get()
+        # then
+        self.assertEqual(record.total_volume, 1000)
+        self.assertEqual(record.total_price, 0)
 
 
 class TestProcessSurveyInput(NoSocketsTestCase):

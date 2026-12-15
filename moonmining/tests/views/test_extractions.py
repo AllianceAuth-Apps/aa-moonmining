@@ -11,6 +11,7 @@ from app_utils.testing import json_response_to_dict
 import moonmining.views.extractions
 from moonmining.models import Extraction, Owner
 from moonmining.tests.testdata.factories import (
+    EveOreTypeFactory,
     ExtractionFactory,
     MiningLedgerRecordFactory,
     OwnerFactory,
@@ -237,6 +238,52 @@ class TestExtractionLedgerData(TestCase):
         # then
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertTemplateUsed(response, "moonmining/modals/extraction_ledger.html")
+
+    def test_should_add_up_equal_ledger_entries_in_character_totals(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.view_moon_ledgers",
+            ],
+        )
+        ore = EveOreTypeFactory(create_price__average_price=20)
+        character_1 = EveEntityCharacterFactory()
+        character_2 = EveEntityCharacterFactory()
+        for character, day in [
+            (character_1, 20),
+            (character_1, 21),
+            (character_1, 22),
+            (character_2, 20),
+        ]:
+            MiningLedgerRecordFactory(
+                refinery=self.refinery,
+                day=dt.date(2019, 11, day),
+                character=character,
+                ore_type=ore,
+                quantity=100,
+            )
+        self.client.force_login(user)
+
+        # when
+        response = self.client.get(
+            f"/moonmining/extraction_ledger/{self.extraction.pk}",
+        )
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        totals = {
+            row["character_name"]: row for row in response.context["character_totals"]
+        }
+        self.assertEqual(len(response.context["character_totals"]), 2)
+        for character, count, percent in [(character_1, 3, 75), (character_2, 1, 25)]:
+            with self.subTest(character=character.name):
+                row = totals[character.name]
+                self.assertEqual(row["character_total_volume"], count * 100 * 10)
+                self.assertEqual(row["character_total_price"], count * 100 * 20)
+                self.assertEqual(row["character_percent_volume"], percent)
+                self.assertEqual(row["character_percent_value"], percent)
 
     def test_should_not_show_ledger_when_user_has_no_permission(self):
         # given

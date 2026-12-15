@@ -3,9 +3,14 @@ from http import HTTPStatus
 from unittest.mock import patch
 
 from django.test import TestCase
+from eveuniverse.tests.testdata.factories_2 import EveEntityCharacterFactory
 
-from app_utils.testdata_factories import UserMainFactory
-from app_utils.testing import json_response_to_dict, json_response_to_python
+from app_utils.testdata_factories import EveCharacterFactory, UserMainFactory
+from app_utils.testing import (
+    add_character_to_user,
+    json_response_to_dict,
+    json_response_to_python,
+)
 
 from moonmining.constants import EveGroupId
 from moonmining.models import Owner
@@ -162,6 +167,48 @@ class TestReportsData(TestCase):
         self.assertEqual(row["price_month_2"], 20 * 500)
         self.assertEqual(row["volume_month_3"], 600 * 10)
         self.assertEqual(row["price_month_3"], 20 * 600)
+
+    def test_should_add_up_equal_ledger_entries_in_user_mining_data(self):
+        # given
+        today = dt.datetime(2021, 1, 15, 12, 0, tzinfo=dt.timezone.utc)
+        ore = EveOreTypeFactory(create_price__average_price=20)
+        main = self.user.profile.main_character
+        alt = EveCharacterFactory()
+        add_character_to_user(self.user, alt)
+        character_1 = EveEntityCharacterFactory(
+            id=main.character_id, name=main.character_name
+        )
+        character_2 = EveEntityCharacterFactory(
+            id=alt.character_id, name=alt.character_name
+        )
+        for year, month in [(2021, 1), (2020, 12), (2020, 11), (2020, 10)]:
+            for character, day in [
+                (character_1, 1),
+                (character_1, 2),
+                (character_2, 1),
+            ]:
+                MiningLedgerRecordFactory(
+                    refinery=self.refinery,
+                    day=dt.date(year, month, day),
+                    character=character,
+                    ore_type=ore,
+                    quantity=100,
+                    user=self.user,
+                )
+        self.client.force_login(self.user)
+
+        # when
+        with patch(MODULE_PATH + ".now") as mock_now:
+            mock_now.return_value = today
+            response = self.client.get("/moonmining/report_user_mining_data")
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        row = json_response_to_dict(response)[self.user.id]
+        for num in range(4):
+            with self.subTest(month=num):
+                self.assertEqual(row[f"volume_month_{num}"], 3 * 100 * 10)
+                self.assertEqual(row[f"price_month_{num}"], 3 * 100 * 20)
 
     def test_should_return_user_uploads_data(self):
         # given
