@@ -88,10 +88,8 @@
                     }
                 },
                 footerCallback: function (row, data, start, end, display) {
-                    const api = this.api();
-
-                    dataTableFooterSumColumn(api, 5);
-                    dataTableFooterSumColumn(api, 7, 'isk');
+                    // Ignores the filter, as the percentages refer to all moons
+                    dataTableFooterSumColumn(this.api(), 7, 'isk', 'none');
                 }
             });
 

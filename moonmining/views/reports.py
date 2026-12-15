@@ -121,11 +121,6 @@ def report_owned_value_data(request):
         corporation = f"{corporation_name} ({len(details['moons'])})"
         counter = 0
         for moon in details["moons"]:
-            grand_total_percent = (
-                _default_if_none(moon.value, 0) / grand_total * 100
-                if grand_total > 0
-                else None
-            )
             rank = moon_ranks[moon.pk] + 1 if moon.pk in moon_ranks else None
             data.append(
                 {
@@ -137,7 +132,9 @@ def report_owned_value_data(request):
                     "rank": rank,
                     "total": None,
                     "is_total": False,
-                    "grand_total_percent": grand_total_percent,
+                    "grand_total_percent": _percent_of_total(
+                        _default_if_none(moon.value, 0), grand_total
+                    ),
                 }
             )
             counter += 1
@@ -151,10 +148,15 @@ def report_owned_value_data(request):
                 "rank": None,
                 "total": details["total"],
                 "is_total": True,
-                "grand_total_percent": None,
+                "grand_total_percent": _percent_of_total(details["total"], grand_total),
             }
         )
     return JsonResponse(data, safe=False)
+
+
+def _percent_of_total(value: float, total: float) -> float | None:
+    """Return value as percent of total or None if there is no total."""
+    return value / total * 100 if total > 0 else None
 
 
 def _default_if_false(value, default):

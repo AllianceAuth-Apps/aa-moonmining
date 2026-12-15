@@ -26,6 +26,13 @@
 	vertical-align: top !important;
 }
 
+#table_user_mining tbody td:nth-child(1) {
+	white-space: nowrap;
+}
+
+#table_user_mining tbody td:nth-child(2) {
+	white-space: nowrap;
+}
 
 #table_user_mining tbody td:nth-child(4) {
 	text-align: right;
