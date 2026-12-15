@@ -13,10 +13,69 @@ from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,
     MiningLedgerRecordFactory,
     MoonFactory,
+    OwnerFactory,
     RefineryFactory,
 )
 
 MODULE_PATH = "moonmining.views.reports"
+
+
+class TestReportOwnedValueData(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = UserMainFactory(
+            permissions__=["moonmining.basic_access", "moonmining.reports_access"]
+        )
+
+    def test_should_return_values_and_percentages_by_corporation(self):
+        # given
+        owner_1 = OwnerFactory()
+        owner_2 = OwnerFactory()
+        for owner, moon_name, value in [
+            (owner_1, "Alpha", 500),
+            (owner_1, "Bravo", 250),
+            (owner_2, "Charlie", 250),
+        ]:
+            moon = MoonFactory(
+                eve_moon__name=moon_name, create_products=False, value=value
+            )
+            RefineryFactory(moon=moon, owner=owner)
+        self.client.force_login(self.user)
+        # when
+        response = self.client.get("/moonmining/report_owned_value_data")
+        # then
+        rows = [
+            (
+                row["corporation"],
+                row["is_total"],
+                row["value"],
+                row["total"],
+                row["grand_total_percent"],
+            )
+            for row in json_response_to_python(response)
+        ]
+        name_1 = f"{owner_1.name} (2)"
+        name_2 = f"{owner_2.name} (1)"
+        self.assertEqual(
+            rows,
+            [
+                (name_1, False, 500, None, 50),
+                (name_1, False, 250, None, 25),
+                (name_1, True, None, 750, 75),
+                (name_2, False, 250, None, 25),
+                (name_2, True, None, 250, 25),
+            ],
+        )
+
+    def test_should_return_no_percentages_when_grand_total_is_zero(self):
+        # given
+        RefineryFactory(moon=MoonFactory(create_products=False, value=None))
+        self.client.force_login(self.user)
+        # when
+        response = self.client.get("/moonmining/report_owned_value_data")
+        # then
+        rows = json_response_to_python(response)
+        self.assertEqual([row["grand_total_percent"] for row in rows], [None, None])
 
 
 class TestReportsData(TestCase):
@@ -40,7 +99,6 @@ class TestReportsData(TestCase):
         response = self.client.get("/moonmining/report_owned_value_data")
         # then
         self.assertEqual(response.status_code, HTTPStatus.OK)
-        # TODO: Test values
 
     def test_should_return_user_mining_data(self):
         # given
