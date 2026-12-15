@@ -56,15 +56,21 @@ class FakeElement {
     }
 }
 
-/** Stand-in for the api object of a datatable with a single column. */
+/**
+ * Stand-in for the api object of a datatable with a single column.
+ * Only the filtered values match the current search of the table.
+ */
 class FakeTableApi {
-    constructor(values) {
+    constructor(values, filteredValues = values) {
         this._values = values;
+        this._filteredValues = filteredValues;
         this.footer = new FakeElement();
     }
 
-    column() {
-        return { data: () => this._values, footer: () => this.footer };
+    column(columnIdx, { search = "none" } = {}) {
+        const values =
+            search === "applied" ? this._filteredValues : this._values;
+        return { data: () => values, footer: () => this.footer };
     }
 }
 
@@ -168,6 +174,26 @@ describe("dataTableFooterSumColumn", () => {
         ctx.dataTableFooterSumColumn(api, 0, "isk");
         // then
         assert.equal(api.footer.content, "1.5m");
+    });
+
+    test("should sum only rows matching the table filter", () => {
+        // given
+        const ctx = loadGlobalJs();
+        const api = new FakeTableApi([100, 20, 3], [100, 3]);
+        // when
+        ctx.dataTableFooterSumColumn(api, 0);
+        // then
+        assert.equal(api.footer.content, "103");
+    });
+
+    test("should sum all rows when filter is ignored", () => {
+        // given
+        const ctx = loadGlobalJs();
+        const api = new FakeTableApi([100, 20, 3], [100, 3]);
+        // when
+        ctx.dataTableFooterSumColumn(api, 0, "number", "none");
+        // then
+        assert.equal(api.footer.content, "123");
     });
 
     test("should write zero when table is empty", () => {

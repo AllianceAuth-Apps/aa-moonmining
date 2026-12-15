@@ -45,13 +45,21 @@ function parseNumber(value) {
 
 /**
  * Sum numbers in column and write result in footer row.
+ * Includes all pages.
  * @param {object} api Api object of the datatable
  * @param {number} columnIdx Index number of columns to sum, starts with 0
  * @param {string} format Format of output, either "number" or "isk"
+ * @param {string} search "applied" to sum only rows matching the table filter
+ * or "none" to sum all rows
  */
-function dataTableFooterSumColumn(api, columnIdx, format = "number") {
+function dataTableFooterSumColumn(
+    api,
+    columnIdx,
+    format = "number",
+    search = "applied"
+) {
     const columnTotal = api
-        .column(columnIdx)
+        .column(columnIdx, { search: search })
         .data()
         .reduce((sum, value) => sum + parseNumber(value), 0);
 
