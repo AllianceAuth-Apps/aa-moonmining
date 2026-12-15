@@ -88,6 +88,19 @@ function loadGlobalJs(elements = {}) {
     return context;
 }
 
+describe("DEFAULT_LENGTH_MENU", () => {
+    test("should have a matching page length for each label", () => {
+        // given
+        const ctx = loadGlobalJs();
+        // when
+        const menu = vm.runInContext("DEFAULT_LENGTH_MENU", ctx);
+        // then
+        const [lengths, labels] = JSON.parse(JSON.stringify(menu));
+        assert.deepEqual(lengths, [10, 25, 50, 100, -1]); // -1 shows all rows
+        assert.deepEqual(labels, [10, 25, 50, 100, "All"]);
+    });
+});
+
 describe("formatisk", () => {
     const cases = [
         { name: "zero", args: [0], want: "0.0" },

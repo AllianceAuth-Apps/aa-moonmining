@@ -2,7 +2,7 @@
 
 "use strict";
 
-const DEFAULT_LENGTH_MENU = [[10, 25, 50, 100 -1], [10, 25, 50, 100, "All"]];
+const DEFAULT_LENGTH_MENU = [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]];
 const DEFAULT_PAGE_LENGTH = 50;
 
 /**
