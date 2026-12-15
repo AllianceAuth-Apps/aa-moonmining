@@ -260,8 +260,8 @@ def extraction_ledger(request, extraction_pk: int):
             main_name=F("user__profile__main_character__character_name"),
             corporation_name=F("user__profile__main_character__corporation_name"),
         )
-        .annotate(character_total_price=Sum(sum_price, distinct=True))
-        .annotate(character_total_volume=Sum(sum_volume, distinct=True))
+        .annotate(character_total_price=Sum(sum_price))
+        .annotate(character_total_volume=Sum(sum_volume))
         .annotate(
             character_percent_value=ExpressionWrapper(
                 F("character_total_price") / Value(total_value) * Value(100),

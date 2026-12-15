@@ -193,7 +193,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=today.month,
                     mining_ledger__day__year=today.year,
                 ),
-                distinct=True,
             )
         )
         .annotate(
@@ -203,7 +202,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=months_1.month,
                     mining_ledger__day__year=months_1.year,
                 ),
-                distinct=True,
             )
         )
         .annotate(
@@ -213,7 +211,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=months_2.month,
                     mining_ledger__day__year=months_2.year,
                 ),
-                distinct=True,
             )
         )
         .annotate(
@@ -223,7 +220,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=months_3.month,
                     mining_ledger__day__year=months_3.year,
                 ),
-                distinct=True,
             )
         )
         .annotate(
@@ -233,7 +229,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=today.month,
                     mining_ledger__day__year=today.year,
                 ),
-                distinct=True,
             )
         )
         .annotate(
@@ -243,7 +238,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=months_1.month,
                     mining_ledger__day__year=months_1.year,
                 ),
-                distinct=True,
             )
         )
         .annotate(
@@ -253,7 +247,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=months_2.month,
                     mining_ledger__day__year=months_2.year,
                 ),
-                distinct=True,
             )
         )
         .annotate(
@@ -263,7 +256,6 @@ def report_user_mining_data(request):
                     mining_ledger__day__month=months_3.month,
                     mining_ledger__day__year=months_3.year,
                 ),
-                distinct=True,
             )
         )
     )
