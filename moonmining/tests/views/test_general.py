@@ -282,7 +282,7 @@ class TestViewsAreWorking(NoSocketsTestCase):
         # when
         response = self.client.get("/moonmining/upload_survey")
         # then
-        self.assertTemplateUsed(response, "moonmining/modals/upload_survey.html")
+        self.assertTemplateUsed(response, "moonmining/upload_survey.html")
 
     def test_should_open_moons_page(self):
         # given
@@ -415,3 +415,43 @@ class TestNoCorporationsMessage(NoSocketsTestCase):
         # then
         self.assertNotContains(response, self.MESSAGE)
         self.assertContains(response, self.BUTTON_LINK, count=1)
+
+
+class TestUploadSurveysButton(NoSocketsTestCase):
+    BUTTON_LINK = 'href="/moonmining/upload_survey"'
+    PAGES = ["extractions", "moons", "reports"]
+
+    def test_should_show_button_on_all_pages_when_user_has_permission(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.reports_access",
+                "moonmining.upload_moon_scan",
+            ],
+        )
+        self.client.force_login(user)
+        for page in self.PAGES:
+            with self.subTest(page=page):
+                # when
+                response = self.client.get(f"/moonmining/{page}")
+                # then
+                self.assertContains(response, self.BUTTON_LINK, count=1)
+
+    def test_should_not_show_button_without_permission(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.reports_access",
+            ],
+        )
+        self.client.force_login(user)
+        for page in self.PAGES:
+            with self.subTest(page=page):
+                # when
+                response = self.client.get(f"/moonmining/{page}")
+                # then
+                self.assertNotContains(response, self.BUTTON_LINK)
