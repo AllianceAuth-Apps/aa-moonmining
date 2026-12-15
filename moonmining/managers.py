@@ -353,12 +353,6 @@ class ExtractionManagerBase(models.Manager):
             )
             needs_update = True
 
-        if calculated.canceled_by and not extraction.canceled_by:
-            extraction.canceled_by = eve_entity_get_or_create_esi_safe(
-                calculated.canceled_by
-            )
-            needs_update = True
-
         if calculated.fractured_by and not extraction.fractured_by:
             extraction.fractured_by = eve_entity_get_or_create_esi_safe(
                 calculated.fractured_by

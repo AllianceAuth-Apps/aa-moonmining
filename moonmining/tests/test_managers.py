@@ -227,6 +227,86 @@ class TestExtractionManagerUpdateFromCalculated(NoSocketsTestCase):
         extraction.refresh_from_db()
         self.assertEqual(extraction.started_by, started_by)
 
+    def test_should_add_missing_canceled_by_on_later_update(self):
+        # given
+        canceled_at = now()
+        extraction = ExtractionFactory(
+            status=Extraction.Status.CANCELED,
+            canceled_at=canceled_at,
+            canceled_by=None,
+            create_products=False,
+        )
+        character = EveEntityCharacterFactory()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.CANCELED,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            canceled_at=canceled_at,
+            canceled_by=character.id,
+        )
+
+        # when
+        result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertTrue(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.canceled_by, character)
+
+    def test_should_not_overwrite_existing_canceled_by(self):
+        # given
+        canceled_at = now()
+        canceled_by = EveEntityCharacterFactory()
+        extraction = ExtractionFactory(
+            status=Extraction.Status.CANCELED,
+            canceled_at=canceled_at,
+            canceled_by=canceled_by,
+            create_products=False,
+        )
+        other_character = EveEntityCharacterFactory()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.CANCELED,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            canceled_at=canceled_at,
+            canceled_by=other_character.id,
+        )
+
+        # when
+        result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertFalse(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.canceled_by, canceled_by)
+
+    def test_should_cancel_extraction_when_canceled_by_can_not_be_resolved(self):
+        # given
+        extraction = ExtractionFactory(
+            status=Extraction.Status.STARTED, create_products=False
+        )
+        canceled_at = now()
+        calculated = CalculatedExtraction(
+            refinery_id=extraction.refinery_id,
+            status=CalculatedExtraction.Status.CANCELED,
+            chunk_arrival_at=extraction.chunk_arrival_at,
+            canceled_at=canceled_at,
+            canceled_by=90_000_001,
+        )
+
+        # when
+        with patch(
+            MANAGERS_PATH + ".eve_entity_get_or_create_esi_safe", return_value=None
+        ):
+            result = Extraction.objects.update_from_calculated(calculated)
+
+        # then
+        self.assertTrue(result)
+        extraction.refresh_from_db()
+        self.assertEqual(extraction.status, Extraction.Status.CANCELED)
+        self.assertEqual(extraction.canceled_at, canceled_at)
+        self.assertIsNone(extraction.canceled_by)
+
 
 class TestMiningLedgerRecordManager(NoSocketsTestCase):
     @classmethod
