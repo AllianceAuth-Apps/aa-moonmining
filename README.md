@@ -149,11 +149,11 @@ This section explains how to use the app.
 
 ### Adding corporations
 
-To see the extractions and mining ledgers of a corporation, click on "Add Corporation" and select a character of that corporation. The app then updates the data of that corporation regularly from ESI. You can add as many corporations as you like.
+To see the extractions and mining ledgers of a corporation, click on "Add Corporation" on the Extractions page and select a character of that corporation. The app then updates the data of that corporation regularly from ESI. You can add as many corporations as you like.
 
 ### Uploading moon surveys
 
-To add moons to your database, click on "Upload Moon Surveys" on the Moons page. Then paste the results of your survey scans from the EVE client into the form. The rarity class and value of each moon are calculated automatically.
+To add moons to your database, click on "Upload Moon Surveys" in the top bar. Then paste the results of your survey scans into the form, e.g. from the EVE client or Discord. The rarity class and value of each moon are calculated automatically.
 
 ### Labels
 
@@ -190,7 +190,7 @@ Can access extractions and view owned moons | User can see all extractions and t
 Can access reports | User can see the reports. | `moonmining.reports_access`
 Can view all known moons | User can see all moons in the database. | `moonmining.view_all_moons`
 Can upload moon scans | User can upload moon surveys and see the moons they uploaded. | `moonmining.upload_moon_scan`
-Can add refinery owner | User can add corporations. | `moonmining.add_refinery_owner`
+Can add refinery owner | User can add corporations. Also needs `moonmining.extractions_access` to see the button. | `moonmining.add_refinery_owner`
 Can view moon ledgers | User can see the mining ledgers of past extractions. Also requires access to extractions. | `moonmining.view_moon_ledgers`
 
 ## Settings
