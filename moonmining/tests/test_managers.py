@@ -1,6 +1,7 @@
 import datetime as dt
 from unittest.mock import patch
 
+from django.db.models import Sum
 from django.test import TestCase
 from django.utils.timezone import now
 from eveuniverse.tests.testdata.factories_2 import (
@@ -15,10 +16,17 @@ from moonmining.core.extractions import (
     CalculatedExtraction,
     CalculatedExtractionProduct,
 )
-from moonmining.models import EveOreType, EveOreTypeExtras, Extraction, Moon
+from moonmining.models import (
+    EveOreType,
+    EveOreTypeExtras,
+    Extraction,
+    MiningLedgerRecord,
+    Moon,
+)
 from moonmining.tests.testdata.factories import (
     EveOreTypeFactory,
     ExtractionFactory,
+    MiningLedgerRecordFactory,
     OreTypeMaterialFactory,
     RefineryFactory,
     UserMainMemberFactory,
@@ -218,6 +226,54 @@ class TestExtractionManagerUpdateFromCalculated(NoSocketsTestCase):
         self.assertFalse(result)
         extraction.refresh_from_db()
         self.assertEqual(extraction.started_by, started_by)
+
+
+class TestMiningLedgerRecordManager(NoSocketsTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.refinery = RefineryFactory()
+
+    def _create_equal_records(self):
+        ore_type = EveOreTypeFactory(volume=10, create_price__average_price=20)
+        for day in (1, 2):
+            MiningLedgerRecordFactory(
+                refinery=self.refinery,
+                day=dt.date(2021, 1, day),
+                ore_type=ore_type,
+                quantity=100,
+            )
+
+    def test_should_calculate_price_and_volume_per_record(self):
+        # given
+        self._create_equal_records()
+        # when
+        records = list(MiningLedgerRecord.objects.all())
+        # then
+        self.assertEqual([obj.total_volume for obj in records], [1000, 1000])
+        self.assertEqual([obj.total_price for obj in records], [2000, 2000])
+
+    def test_should_add_up_equal_records_in_full(self):
+        # given
+        self._create_equal_records()
+        # when
+        totals = MiningLedgerRecord.objects.aggregate(
+            price=Sum("total_price"), volume=Sum("total_volume")
+        )
+        # then
+        self.assertEqual(totals, {"price": 4000, "volume": 2000})
+
+    def test_should_return_zero_price_when_ore_has_no_price(self):
+        # given
+        MiningLedgerRecordFactory(
+            refinery=self.refinery,
+            ore_type=EveOreTypeFactory(volume=10, create_price=False),
+            quantity=100,
+        )
+        # when
+        record = MiningLedgerRecord.objects.get()
+        # then
+        self.assertEqual(record.total_volume, 1000)
+        self.assertEqual(record.total_price, 0)
 
 
 class TestProcessSurveyInput(NoSocketsTestCase):

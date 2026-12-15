@@ -93,8 +93,8 @@ class MiningLedgerRecordManager(models.Manager):
             .get_queryset()
             .select_related("ore_type", "ore_type__extras")
             .annotate(unit_price=F("ore_type__extras__current_price"))
-            .annotate(total_price=Sum(sum_price, distinct=True))
-            .annotate(total_volume=Sum(sum_volume, distinct=True))
+            .annotate(total_price=Sum(sum_price))
+            .annotate(total_volume=Sum(sum_volume))
         )
 
 
