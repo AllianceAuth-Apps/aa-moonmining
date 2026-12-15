@@ -1,37 +1,40 @@
-"""Generate moons with refineries, extractions and mining ledgers for testing."""
+"""Generate moons with refineries, extractions and mining ledgers for testing.
 
+Existing moons keep their products. Use --reset to replace the products of all
+existing moons in generate_moons.json, which includes moons from uploaded surveys.
+"""
+
+import argparse
 import datetime as dt
 import json
 import random
 from pathlib import Path
+
+from faker import Faker
+from moon_products import replace_products
 
 from app_utils.scripts import start_django
 
 start_django()
 
 MAX_MOONS = 5
-MAX_REFINERIES = 2
+MAX_REFINERIES_PER_CORPORATION = 2
 MAX_MINERS = 3
 MAX_MINING_MONTHS = 3
 MAX_MINING_ALTS_PER_MINER = 3
 MAX_MINING_DAYS = 10
-DUMMY_CORPORATION_ID = 1000127  # Guristas
-DUMMY_CHARACTER_ID = 3019491  # Guristas CEO
+CORPORATIONS = [
+    # corporation ID, CEO ID
+    (1000127, 3019491),  # Guristas
+    (1000134, 3004029),  # Blood Raiders
+]
+
+fake = Faker()
 
 
-def random_percentages(parts) -> list:
-    percentages = []
-    total = 0
-    for _ in range(parts - 1):
-        part = random.randint(0, 100 - total)
-        percentages.append(part)
-        total += part
-    percentages.append(100 - total)
-    return percentages
-
-
-def main():
+def main(reset: bool):
     from django.contrib.auth.models import User
+    from django.db import transaction
     from django.utils.timezone import now
     from eveuniverse.models import EveEntity, EveMarketPrice, EveMoon, EveType
 
@@ -39,15 +42,21 @@ def main():
 
     from moonmining.app_settings import MOONMINING_VOLUME_PER_MONTH
     from moonmining.models import (
-        EveOreType,
         Extraction,
         ExtractionProduct,
         MiningLedgerRecord,
         Moon,
-        MoonProduct,
         Owner,
         Refinery,
     )
+
+    def get_or_create_owner(corporation_id):
+        try:
+            corporation = EveCorporationInfo.objects.get(corporation_id=corporation_id)
+        except EveCorporationInfo.DoesNotExist:
+            corporation = EveCorporationInfo.objects.create_corporation(corporation_id)
+        owner, _ = Owner.objects.get_or_create(corporation=corporation)
+        return owner
 
     def generate_extraction(refinery, chunk_arrival_at, started_by, status):
         extraction = Extraction.objects.create(
@@ -66,10 +75,32 @@ def main():
             )
         return extraction
 
-    def generate_mining_ledger():
-        for refinery in Refinery.objects.select_related("owner__corporation").filter(
-            owner__corporation__corporation_id=DUMMY_CORPORATION_ID
-        ):
+    def generate_refinery(moon, owner, ceo):
+        """Create a refinery and return its extractions."""
+        print(f"Creating refinery of {owner} for moon: {moon}")
+        refinery = Refinery.objects.create(
+            id=moon.eve_moon.id,
+            name=fake.city(),
+            moon=moon,
+            owner=owner,
+            eve_type=refinery_type,
+        )
+        return [
+            generate_extraction(
+                refinery=refinery,
+                chunk_arrival_at=now() + dt.timedelta(days=days),
+                started_by=ceo,
+                status=status,
+            )
+            for days, status in [
+                (random.randint(7, 30), Extraction.Status.STARTED),
+                (-random.randint(7, 30), Extraction.Status.CANCELED),
+                (-random.randint(7, 30), Extraction.Status.COMPLETED),
+            ]
+        ]
+
+    def generate_mining_ledger(owners):
+        for refinery in Refinery.objects.filter(owner__in=owners):
             for user in User.objects.order_by("?"):
                 for character_ownership in user.character_ownerships.select_related(
                     "character"
@@ -101,11 +132,16 @@ def main():
     with data_path.open("r", encoding="utf-8") as fp:
         data = json.load(fp)
     moon_ids = [int(obj["moon_id"]) for obj in data["moons"]]
-    ore_type_ids = [int(obj["type_id"]) for obj in data["ore_type_ids"]]
 
     print(f"Generating {MAX_MOONS} moons...")
     random_user = User.objects.order_by("?").first()
     my_moons = []
+    if reset:
+        existing_moons = Moon.objects.filter(eve_moon_id__in=moon_ids)
+        print(f"Replacing products of {len(existing_moons)} existing moons...")
+        with transaction.atomic():
+            for moon in existing_moons:
+                replace_products(moon)
     for moon_id in random.sample(moon_ids, k=MAX_MOONS):
         print(f"Creating moon {moon_id}")
         eve_moon, _ = EveMoon.objects.get_or_create_esi(id=moon_id)
@@ -118,64 +154,28 @@ def main():
         )
         my_moons.append(moon)
         if created:
-            percentages = random_percentages(4)
-            for ore_type_id in random.sample(ore_type_ids, k=4):
-                ore_type, _ = EveOreType.objects.get_or_create_esi(id=ore_type_id)
-                MoonProduct.objects.create(
-                    moon=moon, ore_type=ore_type, amount=percentages.pop()
-                )
-            moon.update_calculated_properties()
-    print(f"Generating {MAX_REFINERIES} refineries...")
-    try:
-        corporation = EveCorporationInfo.objects.get(
-            corporation_id=DUMMY_CORPORATION_ID
-        )
-    except EveCorporationInfo.DoesNotExist:
-        corporation = EveCorporationInfo.objects.create_corporation(
-            DUMMY_CORPORATION_ID
-        )
-    owner, _ = Owner.objects.get_or_create(corporation=corporation)
-    Refinery.objects.filter(owner=owner).delete()
-    eve_type, _ = EveType.objects.get_or_create_esi(id=35835)
-    character, _ = EveEntity.objects.get_or_create_esi(id=DUMMY_CHARACTER_ID)
+            replace_products(moon)
+    print(f"Generating {MAX_REFINERIES_PER_CORPORATION} refineries per corporation...")
+    refinery_type, _ = EveType.objects.get_or_create_esi(id=35835)
+    owners = [get_or_create_owner(corporation_id) for corporation_id, _ in CORPORATIONS]
+    # Delete for all owners first, so that their moons are free again
+    Refinery.objects.filter(owner__in=owners).delete()
+    free_moons = list(
+        Moon.objects.filter(
+            pk__in=[moon.pk for moon in my_moons], refinery__isnull=True
+        ).order_by("?")
+    )
     my_extractions = []
-    for moon in random.choices(my_moons, k=MAX_REFINERIES):
-        if not hasattr(moon, "refinery"):
-            print(f"Creating refinery for moon: {moon}")
-            refinery = Refinery.objects.create(
-                id=moon.eve_moon.id,
-                name=f"Test Refinery #{moon.eve_moon.id}",
-                moon=moon,
-                owner=owner,
-                eve_type=eve_type,
-            )
-            my_extractions.append(
-                generate_extraction(
-                    refinery=refinery,
-                    chunk_arrival_at=now() + dt.timedelta(days=random.randint(7, 30)),
-                    started_by=character,
-                    status=Extraction.Status.STARTED,
-                )
-            )
-            my_extractions.append(
-                generate_extraction(
-                    refinery=refinery,
-                    chunk_arrival_at=now() - dt.timedelta(days=random.randint(7, 30)),
-                    started_by=character,
-                    status=Extraction.Status.CANCELED,
-                )
-            )
-            my_extractions.append(
-                generate_extraction(
-                    refinery=refinery,
-                    chunk_arrival_at=now() - dt.timedelta(days=random.randint(7, 30)),
-                    started_by=character,
-                    status=Extraction.Status.COMPLETED,
-                )
-            )
-    print("Generating mining ledger...")
+    for owner, (_, ceo_id) in zip(owners, CORPORATIONS, strict=True):
+        ceo, _ = EveEntity.objects.get_or_create_esi(id=ceo_id)
+        for _ in range(MAX_REFINERIES_PER_CORPORATION):
+            if not free_moons:
+                print(f"No free moon left for a refinery of {owner}")
+                break
+            my_extractions += generate_refinery(free_moons.pop(), owner, ceo)
 
-    generate_mining_ledger()
+    print("Generating mining ledger...")
+    generate_mining_ledger(owners)
 
     print("Updating calculated properties...")
     EveMarketPrice.objects.update_from_esi()
@@ -187,4 +187,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Generate moons for testing.")
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="replace the products of all existing moons in generate_moons.json",
+    )
+    main(reset=parser.parse_args().reset)
