@@ -320,3 +320,48 @@ class TestViewsAreWorking(NoSocketsTestCase):
         response = self.client.get("/moonmining/extractions")
         # then
         self.assertTemplateUsed(response, "moonmining/extractions.html")
+
+
+class TestAddCorporationButton(NoSocketsTestCase):
+    BUTTON_LINK = 'href="/moonmining/add_owner"'
+
+    def test_should_show_button_on_extractions_page_when_user_has_permission(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.add_refinery_owner",
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+            ],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/extractions")
+        # then
+        self.assertContains(response, self.BUTTON_LINK, count=1)
+
+    def test_should_not_show_button_on_extractions_page_without_permission(self):
+        # given
+        user = UserMainFactory(
+            permissions__=["moonmining.basic_access", "moonmining.extractions_access"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/extractions")
+        # then
+        self.assertNotContains(response, self.BUTTON_LINK)
+
+    def test_should_not_show_button_on_moons_page(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.add_refinery_owner",
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+            ],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/moons")
+        # then
+        self.assertNotContains(response, self.BUTTON_LINK)

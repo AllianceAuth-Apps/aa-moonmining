@@ -14,6 +14,13 @@
                 Past Extractions
             </button>
         </li>
+        {% if perms.moonmining.add_refinery_owner %}
+            <li class="nav-item ms-auto" role="presentation">
+                <a class="btn btn-outline-success" href="{% url 'moonmining:add_owner' %}" title="{% translate 'Add new corporation or update existing' %}">
+                    <i class="fa-solid fa-plus"></i>&nbsp;{% translate "Add Corporation" %}
+                </a>
+            </li>
+        {% endif %}
     </ul>
 
     <div class="card card-tabs">
