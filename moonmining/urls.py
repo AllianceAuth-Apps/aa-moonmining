@@ -11,7 +11,6 @@ urlpatterns = [
     path("", general.index, name="index"),
     path("add_owner", general.add_owner, name="add_owner"),
     path("modal_loader_body", general.modal_loader_body, name="modal_loader_body"),
-    path("tests", general.tests, name="tests"),
     # extractions
     path("extractions", extractions.extractions, name="extractions"),
     path(

@@ -85,8 +85,3 @@ def add_owner(request: HttpRequest, token: Token):
 def modal_loader_body(request: HttpRequest):
     """Draw the loader body. Useful for showing a spinner while loading a modal."""
     return render(request, "moonmining/modals/loader_body.html")
-
-
-def tests(request: HttpRequest):
-    """Render page with JS tests."""
-    return render(request, "moonmining/tests.html")
