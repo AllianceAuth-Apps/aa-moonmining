@@ -32,7 +32,7 @@ from moonmining.app_settings import (
     MOONMINING_VOLUME_PER_MONTH,
 )
 from moonmining.constants import DATE_FORMAT, DATETIME_FORMAT
-from moonmining.models import Extraction
+from moonmining.models import Extraction, Owner
 from moonmining.views._helpers import (
     fontawesome_modal_button_html,
     moon_details_button_html,
@@ -54,6 +54,7 @@ def extractions(request):
         "page_title": _("Extractions"),
         "ExtractionsCategory": ExtractionsCategory.to_dict(),
         "ExtractionsStatus": Extraction.Status,
+        "has_corporations": Owner.objects.exists(),
         "use_reprocess_pricing": MOONMINING_USE_REPROCESS_PRICING,
         "reprocessing_yield": MOONMINING_REPROCESSING_YIELD * 100,
         "total_volume_per_month": MOONMINING_VOLUME_PER_MONTH / 1000000,

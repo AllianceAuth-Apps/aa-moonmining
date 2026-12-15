@@ -365,3 +365,53 @@ class TestAddCorporationButton(NoSocketsTestCase):
         response = self.client.get("/moonmining/moons")
         # then
         self.assertNotContains(response, self.BUTTON_LINK)
+
+
+class TestNoCorporationsMessage(NoSocketsTestCase):
+    BUTTON_LINK = 'href="/moonmining/add_owner"'
+    MESSAGE = "No corporations added yet"
+
+    def test_should_show_message_with_button_when_user_can_add_corporations(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.add_refinery_owner",
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+            ],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/extractions")
+        # then
+        self.assertContains(response, self.MESSAGE, count=1)
+        self.assertContains(response, self.BUTTON_LINK, count=1)
+
+    def test_should_show_message_only_when_user_can_not_add_corporations(self):
+        # given
+        user = UserMainFactory(
+            permissions__=["moonmining.basic_access", "moonmining.extractions_access"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/extractions")
+        # then
+        self.assertContains(response, self.MESSAGE, count=1)
+        self.assertNotContains(response, self.BUTTON_LINK)
+
+    def test_should_not_show_message_when_there_is_a_corporation(self):
+        # given
+        OwnerFactory()
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.add_refinery_owner",
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+            ],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/extractions")
+        # then
+        self.assertNotContains(response, self.MESSAGE)
+        self.assertContains(response, self.BUTTON_LINK, count=1)

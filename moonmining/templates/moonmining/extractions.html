@@ -14,13 +14,18 @@
                 Past Extractions
             </button>
         </li>
-        {% if perms.moonmining.add_refinery_owner %}
-            <li class="nav-item ms-auto" role="presentation">
+        <li class="nav-item ms-auto d-flex flex-wrap align-items-center gap-3" role="presentation">
+            {% if not has_corporations %}
+                <span class="text-warning-emphasis">
+                    <i class="fa-solid fa-triangle-exclamation"></i>&nbsp;{% translate "No corporations added yet" %}
+                </span>
+            {% endif %}
+            {% if perms.moonmining.add_refinery_owner %}
                 <a class="btn btn-outline-success" href="{% url 'moonmining:add_owner' %}" title="{% translate 'Add new corporation or update existing' %}">
                     <i class="fa-solid fa-plus"></i>&nbsp;{% translate "Add Corporation" %}
                 </a>
-            </li>
-        {% endif %}
+            {% endif %}
+        </li>
     </ul>
 
     <div class="card card-tabs">
