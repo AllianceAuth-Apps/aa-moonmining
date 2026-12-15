@@ -1,93 +1,55 @@
-# Moon Mining
+<div align="center">
 
-An Alliance Auth app for tracking moon extractions and scouting new moons.
+<h1>Moon Mining</h1>
 
 [![release](https://img.shields.io/pypi/v/aa-moonmining?label=release)](https://pypi.org/project/aa-moonmining/)
 [![python](https://img.shields.io/pypi/pyversions/aa-moonmining)](https://pypi.org/project/aa-moonmining/)
-[![django](https://img.shields.io/pypi/djversions/aa-moonmining?label=django)](https://pypi.org/project/aa-moonmining/)
+[![alliance auth](https://img.shields.io/badge/alliance_auth-4.x_%7C_5.x-blue)](https://gitlab.com/allianceauth/allianceauth)
 [![CI/CD](https://github.com/AllianceAuth-Apps/aa-moonmining/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/aa-moonmining/actions/workflows/ci-cd.yaml)
 [![codecov](https://codecov.io/github/AllianceAuth-Apps/aa-moonmining/graph/badge.svg?token=D7eoz4PH8U)](https://codecov.io/github/AllianceAuth-Apps/aa-moonmining)
-[![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/AllianceAuth-Apps/aa-moonmining#MIT-1-ov-file)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![chat](https://img.shields.io/discord/790364535294132234)](https://discord.gg/zmh52wnfvM)
 
-## Contents
+Track your moon extractions and scout new moons.
 
-- [Features](#features)
-- [Installation](#installation)
-- [User manual](#user-manual)
-- [Permissions](#permissions)
-- [Settings](#settings)
-- [Management Commands](#management-commands)
-- [FAQ](#faq)
-- [History](#history)
-- [Change Log](CHANGELOG.md)
+**[Installation](#installation)** · **[User Guide](#user-guide)** · **[Discord](https://discord.gg/zmh52wnfvM)**
+
+<img src="https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moons.png" width="700" alt="Moon Mining list of all moons">
+<br><br>
+
+</div>
 
 ## Features
 
-- Upload survey scans and research your moon database
-- Monitor active extractions from your refineries
-- Price estimates for potential monthly income of moons and for extractions
-- Mining ledger per extraction
-- Reports (e.g. potential total income of all owned moons)
-- Tool for mass importing moon scans from external sources
-
-> [!TIP]
-> If you like to see all extraction events in a calendar view please consider checking out the amazing app [Allianceauth Opcalendar](https://gitlab.com/paulipa/allianceauth-opcalendar), which is fully integrated with **Moon Mining**.
-
-## Highlights
-
-### Research your moon database
-
-Build your own moon database from survey inputs and find the best moons for you.
-The moon rarity class and value are automatically calculated from your survey input.
-
-![moons](https://i.imgur.com/kxjuPNN.png)
-
-See the exact ore makeup of this moon on the details page.
-
-![moons](https://i.imgur.com/qrLGHZb.png)
-
-Note that you can also see on this list which moons you already own.
-In addition an extraction button is visible, when an extraction is active for a particular moon.
-
-### Manage extractions
-
-After you added your corporation you can see which moons you own and see upcoming and past extractions:
-
-![moons](https://i.imgur.com/earsLke.png)
-
-You can also review the extraction details, incl. which ore qualities you got.
-
-![moons](https://i.imgur.com/mt9eyNN.png)
-
-### Mining ledger
-
-See what has been minded from an extraction in the mining ledger:
-
-![Mining Ledger](https://i.imgur.com/mQen9Y8.png)
-
-### Reports
-
-Check out the reporting section for detail reports on your operation,
-e.g. Breakdown by corporation and moon of your potential total gross moon income per months:
-
-![moons](https://i.imgur.com/JBDPTtB.png)
+- **Moon scouting**: Find the best moons in your area by combining the survey scans of all your pilots into one shared database
+- **Extractions**: See what is coming up and what is past for all refineries of your corporations, with chunk arrival times, status and ores
+- **Mining ledger**: See who mined what from each extraction – both your corporation members and any randoms who showed up
+- **Reports**: See how much your moons could earn you per month, and how much each member has mined, alts included
+- **ESI pricing**: Moons and extractions are valued with the average market prices from ESI – either directly by ore or by their reprocessed materials
+- **Permissions**: Control separately who can see extractions, all moons, mining ledgers and reports, and who can upload surveys or add corporations
+- **Import & export**: Transfer your moon data as CSV files, e.g. to synchronize it between Alliance Auth instances
 
 > [!NOTE]
-> All ore compositions and ISK values shown on these screenshots are fake.
+> Moon Mining is an app for [Alliance Auth](https://gitlab.com/allianceauth/allianceauth), the popular community platform for managing EVE Online groups. You need a running Alliance Auth installation to use it.
+
+Upcoming extractions | Income report
+:--: | :--:
+[![Upcoming extractions](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/extractions.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/extractions.png) | [![Income report](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/report.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/report.png)
+**Moon details** | **Mining ledger**
+[![Moon details](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moon_details.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moon_details.png) | [![Mining ledger](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/mining_ledger.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/mining_ledger.png)
+
+*All ore compositions and ISK values shown are fake.*
+
+### Limitations
+
+- **Past extractions**: Extractions that were completed or canceled before you added a corporation are not shown, because ESI only returns active ones
+- **Missing ores and values**: Some extractions may have no ores or value, because the app gets this information from notifications and ESI only returns the latest ones
+- **Jackpots**: The app can't tell you whether an extraction is a jackpot, because the notifications don't include the ore quality
+- **Discord notifications**: The app doesn't forward moon mining notifications to Discord – use [Structures](https://github.com/AllianceAuth-Apps/aa-structures) for that
 
 ## Installation
 
 ### Step 1 - Check prerequisites
 
-1. Moon Mining is a plugin for Alliance Auth.
-If you don't have Alliance Auth running already, please install it first before proceeding.
-(see the official [AA installation guide](https://allianceauth.readthedocs.io/en/latest/installation/auth/allianceauth/) for details)
-
-2. Moon Mining needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function.
-Please make sure it is installed, before before continuing.
+Moon Mining needs the app [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse) to function. Please make sure it is installed before continuing.
 
 ### Step 2 - Install app
 
@@ -97,38 +59,32 @@ Make sure you are in the virtual environment (venv) of your Alliance Auth instal
 pip install aa-moonmining
 ```
 
-### Step 3 - Configure Auth settings
+### Step 3 - Configure settings
 
-Configure your Auth settings (`local.py`) as follows:
+Add `'moonmining'` to `INSTALLED_APPS`.
 
-- Add `'moonmining'` to `INSTALLED_APPS`
-- Add below lines to your settings file:
+Add the following lines to your `local.py` to enable the regular updates:
 
 ```python
 CELERYBEAT_SCHEDULE["moonmining_run_regular_updates"] = {
     "task": "moonmining.tasks.run_regular_updates",
-    "schedule": crontab(minute="*/10"),
+    "schedule": 600,  # 10 minutes
 }
 CELERYBEAT_SCHEDULE["moonmining_run_report_updates"] = {
     "task": "moonmining.tasks.run_report_updates",
-    "schedule": crontab(minute=30, hour="*/1"),
+    "schedule": 3600,  # 1 hour
 }
 CELERYBEAT_SCHEDULE["moonmining_run_value_updates"] = {
     "task": "moonmining.tasks.run_calculated_properties_update",
-    "schedule": crontab(minute=30, hour=3),
+    "schedule": 86400,  # 1 day
 }
 ```
 
-> [!TIP]
-> The value updates are supposed to run once a day during off hours.
-> Feel free to adjust the timing according to your timezone.
+You can add additional settings if you want to change any defaults. See [Settings](#settings) for the full list.
 
-Can you add additional settings if you want to change any defaults.
-See [Settings](#settings) for the full list.
+### Step 4 - Finalize installation
 
-### Step 4 - Finalize App installation
-
-Run migrations & copy static files
+Run migrations & copy static files:
 
 ```bash
 python manage.py migrate
@@ -139,7 +95,7 @@ Restart your supervisor services for Auth.
 
 ### Step 5 - Load ores from ESI
 
-Please run the following management command to load all ores from ESI. This has to be done once only.
+Run the following command to load all ores from ESI. This has to be done only once.
 
 ```bash
 python manage.py moonmining_load_eve
@@ -147,12 +103,12 @@ python manage.py moonmining_load_eve
 
 Please wait until the loading is complete before continuing.
 
-> [!NOTE]
-> You can monitor the progress on by looking at how many tasks are running on the dashboard.
+> [!TIP]
+> You can monitor the progress on the Auth dashboard. As long as the task queue shows more than 0 tasks, the process is most likely still ongoing.
 
 ### Step 6 - Load prices from ESI
 
-In order to get the current prices from ESI initially, please run the following command (assuming the name of your Auth installation is `myauth`):
+Run the following command to load the current prices from ESI:
 
 ```bash
 python manage.py moonmining_calculate_all
@@ -160,80 +116,82 @@ python manage.py moonmining_calculate_all
 
 Please wait until the loading is complete before continuing.
 
-> [!TIP]
-> You can monitor the loading progress on the dashboard.
-> As long as the Task Queue shows more than 0 tasks the process is most likely still ongoing.
+### Step 7 - Update EVE Online API application
 
-### Step 7 - Update EVE Online API Application
+Add the following scopes to the EVE Online application used by your Auth installation:
 
-Update the Eve Online API app used for authentication in your AA installation to include the following scopes:
-
+- `esi-characters.read_notifications.v1`
+- `esi-corporations.read_structures.v1`
 - `esi-industry.read_corporation_mining.v1`
 - `esi-universe.read_structures.v1`
-- `esi-characters.read_notifications.v1`
 
-### Step 8 - Setup permissions
+### Step 8 - Set up permissions
 
-Finally you want to setup permission to define which users / groups will have access to which parts of the app.
-Check out [permissions](#permissions) for details.
+Finally, define which users and groups have access to which parts of the app. See [Permissions](#permissions) for details.
 
 Congratulations! You are now ready to use Moon Mining!
 
-## User Manual
+## Updating
+
+```bash
+pip install -U aa-moonmining
+
+python manage.py migrate
+
+python manage.py collectstatic --noinput
+```
+
+Finally restart your AA supervisor services.
+
+## User Guide
+
+This section explains how to use the app.
+
+### Adding corporations
+
+To see the extractions and mining ledgers of a corporation, click on "Add Corporation" and select a character of that corporation. The app then updates the data of that corporation regularly from ESI. You can add as many corporations as you like.
+
+### Uploading moon surveys
+
+To add moons to your database, click on "Upload Moon Surveys" on the Moons page. Then paste the results of your survey scans from the EVE client into the form. The rarity class and value of each moon are calculated automatically.
+
+### Labels
+
+You can label your moons to help with organizing them. For example, if you rented out some of your moons, add the label "Rented out to X" to them. The label is then shown for those moons and their extractions.
+
+Labels are created on the admin site under "Labels" and can then be assigned to a moon under "Moons".
 
 ### Pricing
 
-The app uses average market prices as basis for all price calculations.
-Average market prices are same prices that you also see in the Eve client e.g. for the mining ledger or fitting costs.
-These can be slightly different from Jita prices, since they are represent an average across all of New Eden, not just Jita / The Forge.
+All prices are based on the average market prices from ESI. These are the same prices you see in the EVE client, e.g. in the mining ledger or for fitting costs. They can be slightly different from Jita prices, since they are an average across all of New Eden.
 
-The calculation of ore prices can be done in two different ways.
+Ore prices can be calculated in two different ways:
 
-### Default ore pricing
+- **Default pricing**: Uses the average market prices of the ores directly. The main benefit is that you see the same prices in the app and in the EVE client, e.g. when scheduling an extraction.
+- **Reprocess pricing**: Calculates the price of an ore as the sum of its reprocessed materials. Ores are rarely sold directly on the market, since the materials are much smaller in volume and often worth more. This makes the values more accurate, but they can differ a lot from what you see in the EVE client.
 
-The default ore pricing uses the average market prices directly to calculate ore prices.
-This is the same approach that the Eve client uses in the mining ledger or when scheduling an extraction.
-So the main benefit of this approach that you will see the same prices in-game and in the app.
-
-### Reprocess ore pricing
-
-The disadvantage of this approach is that average market prices for ores are not always accurate.
-Ores are rarely sold directly on the market, instead most people of refining their ores and selling the refined materials instead. This is because they have they are much smaller in volume making them easier to transport. The total value of the refined materials is also often higher then the value of the ore.
-
-Therefore you can also chose to use refined ore pricing.
-This will give you more accurate prices, but the values will be very different from what you may be used to see in the Eve client. For this approach the app calculates the price for a unit of ore as the sum total of it's refined materials. For the materials again the average market price is used.
-
-Please see the settings `MOONMINING_USE_REPROCESS_PRICING` and `MOONMINING_REPROCESSING_YIELD` for configuring the ore pricing approach.
-
-After you changed the settings for price calculation, you please restart your AA services so that the changes to your settings become effective. Next please run the following command to recalculate all prices:
+You can choose the method with the settings `MOONMINING_USE_REPROCESS_PRICING` and `MOONMINING_REPROCESSING_YIELD`. After changing them, restart your AA services and recalculate all prices:
 
 ```bash
 python manage.py moonmining_calculate_all
 ```
 
-> [!NOTE]
-> You can see the current prices used for all ores in the app in the ore prices report.
-
-### Labels
-
-To help with organizing your moons you can label them. For example you might have some of your moons rented out to a third party.
-Just add a label "Rented out to X" to those moons and the moons and related extractions will show that label allowing you to quickly recognize which are related to your renters.
-
-Labels are created on the admin site under Label and can then be assigned under Moon.
+> [!TIP]
+> You can see the current prices of all ores in the ore prices report.
 
 ## Permissions
 
-Here is an overview of all permissions:
+This is an overview of all permissions used by this app. Note that all permissions are in the "general" section.
 
-Name | Description
--- | --
-`moonmining.basic_access` | This is access permission, users without this permission will be unable to access the plugin.
-`moonmining.upload_moon_scan` | This permission allows users to upload moon scan data.
-`moonmining.extractions_access` | User can access extractions and view owned moons.
-`moonmining.reports_access` | User can access reports.
-`moonmining.view_all_moons` | User can view all moons in the database and see own moons.
-`moonmining.add_refinery_owner` | This permission is allows users to add their tokens to be pulled from when checking for new extraction events.
-`moonmining.view_moon_ledgers` | Users with this permission can view the mining ledgers from past extractions from moons they have access to.
+Name | Purpose | Code
+-- | -- | --
+Can access the moonmining app | User can access the app. All other permissions require this one. | `moonmining.basic_access`
+Can access extractions and view owned moons | User can see all extractions and the moons owned by your corporations. | `moonmining.extractions_access`
+Can access reports | User can see the reports. | `moonmining.reports_access`
+Can view all known moons | User can see all moons in the database. | `moonmining.view_all_moons`
+Can upload moon scans | User can upload moon surveys and see the moons they uploaded. | `moonmining.upload_moon_scan`
+Can add refinery owner | User can add corporations. | `moonmining.add_refinery_owner`
+Can view moon ledgers | User can see the mining ledgers of past extractions. Also requires access to extractions. | `moonmining.view_moon_ledgers`
 
 ## Settings
 
@@ -243,13 +201,13 @@ Note that all settings are optional and the app will use the documented default 
 
 Name | Description | Default
 -- | -- | --
-`MOONMINING_ADMIN_NOTIFICATIONS_ENABLED` | whether admins will get notifications about important events like when someone adds a structure owner | `True`
-`MOONMINING_COMPLETED_EXTRACTIONS_HOURS_UNTIL_STALE` | Number of hours an extractions that has passed its ready time is still shown on the upcoming extractions tab. | `12`
-`MOONMINING_REPROCESSING_YIELD` | Reprocessing yield used for calculating all values | `0.85`
-`MOONMINING_USE_REPROCESS_PRICING` | Whether to calculate prices from it's reprocessed materials or not. Will use direct ore prices when switched off | `False`
+`MOONMINING_ADMIN_NOTIFICATIONS_ENABLED` | Whether admins are notified about important events, e.g. when someone adds a corporation. | `True`
+`MOONMINING_COMPLETED_EXTRACTIONS_HOURS_UNTIL_STALE` | Number of hours an extraction is still shown on the upcoming extractions tab after its ready time has passed. | `12`
+`MOONMINING_DAYS_PER_MONTH` | Average number of days per month used for calculating moon values. | `30.4`
+`MOONMINING_OVERWRITE_SURVEYS_WITH_ESTIMATES` | Whether uploaded surveys are automatically overwritten by product estimates from extractions to keep the moon values current. | `False`
+`MOONMINING_REPROCESSING_YIELD` | Reprocessing yield used for calculating reprocess prices. | `0.85`
+`MOONMINING_USE_REPROCESS_PRICING` | Whether to calculate ore prices from their reprocessed materials. Uses the ore prices directly when switched off. | `False`
 `MOONMINING_VOLUME_PER_DAY` | Maximum ore volume per day used for calculating moon values. | `960400`
-`MOONMINING_DAYS_PER_MONTH` | Average days per months used for calculating moon values. | `30.4`
-`MOONMINING_OVERWRITE_SURVEYS_WITH_ESTIMATES` | Whether uploaded survey are automatically overwritten by product estimates from extractions to keep the moon values current | `False`
 
 ## Management Commands
 
@@ -257,18 +215,18 @@ The following management commands are available to perform administrative tasks:
 
 Name | Description
 -- | --
-`moonmining_calculate_all` | Calculate all properties for moons and extractions.
-`moonmining_export_moons` | Export all moons to a file in CSV format. Note: The file can be imported with the import command.
+`moonmining_calculate_all` | Update all prices and recalculate the values of all moons and extractions.
+`moonmining_export_moons` | Export the ore makeup of all moons to a CSV file, which can be imported with `moonmining_import_moons`.
 `moonmining_import_moons` | Import moons from a CSV file.
-`moonmining_load_eve` | Pre-loads data required for this app from ESI to improve app performance.
-`moonstuff_export_moons` | Export all moons from aa-moonstuff v1 to a CSV file, which can later be used to import the moons into the Moon Mining app with the `moonmining_import_moons` command.
+`moonmining_load_eve` | Load all ores from ESI.
+`moonstuff_export_moons` | Export all moons from aa-moonstuff v1 to a CSV file, which can be imported with `moonmining_import_moons`.
 
 > [!TIP]
 > Run any command with `-h` to see all options.
 
-### CSV Format
+### CSV format
 
-Example of the CSV format used by  `moonmining_export_moons`, `moonmining_import_moons` and `moonstuff_export_moons`:
+Example of the CSV format used by `moonmining_export_moons`, `moonmining_import_moons` and `moonstuff_export_moons`:
 
 ```plain
 moon_id,ore_type_id,amount
@@ -282,28 +240,22 @@ moon_id,ore_type_id,amount
 40002788,45511,0.0935172
 ```
 
-## FAQ
+## Related apps
 
-### Extractions
+These apps work well together with Moon Mining:
 
-- Q: Why does the tool not show values and ores for all my extractions?
-- A: Unfortunately, the Eve Online API does only provide basic information for extractions.
-Additional information like the list of ores are retrieved by trying to match moon mining notifications to extractions.
-However, that process it not 100% reliable. For example the API returns the latest notifications only,
-so notifications for extractions that have been setup weeks ago might no longer be available.
+- [Discord Notify](https://github.com/AllianceAuth-Apps/aa-discordnotify): Forward admin notifications to Discord as DMs, e.g. when someone adds a corporation
+- [Opcalendar](https://gitlab.com/paulipa/allianceauth-opcalendar): Show your extractions in a calendar together with your fleet operations
+- [Structures](https://github.com/AllianceAuth-Apps/aa-structures): Forward moon mining notifications to Discord channels, e.g. when an extraction has finished
 
-### Prices
+## Support & Contribution
 
-- Q: How are the prices and values of ores calculated?
-- A: All ore prices are **average prices** (not Jita prices),
-which are the current average price of an item accross all of New Eden and the same that the in-game client is showing,
-e.g. for price estimates when scheduling an extraction.
+For bugs and feature requests, please open an [issue](https://github.com/AllianceAuth-Apps/aa-moonmining/issues). For questions, join our [Discord](https://discord.gg/zmh52wnfvM) server.
 
-## History
+Contributions are welcome! Please discuss your idea on Discord first.
 
-This project started as a fork from [aa-moonstuff](https://gitlab.com/colcrunch/aa-moonstuff) in 2019,
-but as diverged heavily since then through two major iterations.
-The first iteration was called Moon Planner and used internally.
-It had a very different data model build upon [allianceauth-evesde](https://gitlab.com/ErikKalkoken/allianceauth-evesde).
-The current version is the second iteration and is build upon [django-eveuniverse](https://github.com/AllianceAuth-Apps/django-eveuniverse).
-We like to take the opportunity to thank @colcrunch for providing a great starting point with moonstuff.
+## Credits
+
+This project started in 2019 as a fork of [aa-moonstuff](https://gitlab.com/colcrunch/aa-moonstuff), but has diverged heavily since then. Thanks to @colcrunch for providing a great starting point.
+
+"EVE", "EVE Online", "CCP", and all related logos and images are trademarks or registered trademarks of CCP hf.
