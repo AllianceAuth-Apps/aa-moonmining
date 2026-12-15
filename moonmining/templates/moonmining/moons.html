@@ -20,13 +20,6 @@
                 <button class="nav-link" data-bs-target="#tab_{{ MoonsCategory.UPLOADS }}" aria-controls="tab_{{ MoonsCategory.UPLOADS }}" role="tab" data-bs-toggle="tab">{% translate "My Uploaded Moons" %}</a>
             </li>
          {% endif %}
-         {% if perms.moonmining.upload_moon_scan %}
-            <li class="nav-item ms-auto" role="presentation">
-                <button type="button" class="btn btn-success btn-tabs" data-bs-toggle="modal" data-bs-target="#modalUploadSurvey" data-ajax_url="{% url 'moonmining:upload_survey' %}">
-                    {% translate "Upload Moon Surveys" %}
-                </button>
-            </li>
-        {% endif %}
     </ul>
 
     <div class="card card-tabs">
@@ -49,7 +42,6 @@
     {{ user_perms|json_script:"user-perms" }}
 
     <!-- Modals -->
-    {% include "moonmining/modals/base.html" with modal_id="modalUploadSurvey" modal_content_id="modalUploadSurveyContent" %}
     {% include "moonmining/modals/base.html" with modal_id="modalMoonDetails" modal_content_id="modalMoonDetailsContent" %}
     {% include "moonmining/modals/base.html" with modal_id="modalExtractionDetails" modal_content_id="modalExtractionDetailsContent" %}
 {% endblock %}
@@ -201,7 +193,6 @@
 
             $('#myTabs button[data-bs-target="#' + defaultTab + '"]').tab('show');
 
-            handle_modal_events("modalUploadSurvey", "modalUploadSurveyContent");
             handle_modal_events("modalMoonDetails", "modalMoonDetailsContent");
             handle_modal_events("modalExtractionDetails", "modalExtractionDetailsContent");
 

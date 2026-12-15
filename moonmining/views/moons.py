@@ -424,26 +424,17 @@ def moon_details(request, moon_pk: int):
 @login_required()
 def upload_survey(request):
     """Render upload survey page."""
-    context = {"page_title": _("Upload Moon Surveys")}
-    if request.method == "POST":
-        form = MoonScanForm(request.POST)
-        if form.is_valid():
-            text = request.POST["scan"]
-            tasks.process_survey_input.delay(text, request.user.pk)
-            messages.success(
-                request,
-                _(
-                    "Your scan has been submitted for processing. "
-                    "You will receive a notification once processing is complete."
-                ),
-            )
-        else:
-            messages.error(
-                request,
-                _(
-                    "Oh No! Something went wrong with your moon scan submission. "
-                    "Please try again."
-                ),
-            )
-        return redirect("moonmining:moons")
-    return render(request, "moonmining/modals/upload_survey.html", context=context)
+    form = MoonScanForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        text = request.POST["scan"]
+        tasks.process_survey_input.delay(text, request.user.pk)
+        messages.success(
+            request,
+            _(
+                "Your scan has been submitted for processing. "
+                "You will receive a notification once processing is complete."
+            ),
+        )
+        return redirect("moonmining:upload_survey")
+    context = {"page_title": _("Upload Moon Surveys"), "form": form}
+    return render(request, "moonmining/upload_survey.html", context=context)

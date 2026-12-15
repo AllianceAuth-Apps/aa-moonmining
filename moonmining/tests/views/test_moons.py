@@ -424,7 +424,7 @@ class TestUploadSurvey(TestCase):
 
         # then
         self.assertRedirects(
-            response, "/moonmining/moons", fetch_redirect_response=False
+            response, "/moonmining/upload_survey", fetch_redirect_response=False
         )
         mock_task.delay.assert_called_once_with("dummy", user.pk)
         levels = [m.level for m in get_messages(response.wsgi_request)]
@@ -439,9 +439,7 @@ class TestUploadSurvey(TestCase):
         response = self.client.post("/moonmining/upload_survey", {"scan": ""})
 
         # then
-        self.assertRedirects(
-            response, "/moonmining/moons", fetch_redirect_response=False
-        )
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertTemplateUsed(response, "moonmining/upload_survey.html")
+        self.assertContains(response, "This field is required.")
         self.assertFalse(mock_task.delay.called)
-        levels = [m.level for m in get_messages(response.wsgi_request)]
-        self.assertListEqual(levels, [messages.ERROR])

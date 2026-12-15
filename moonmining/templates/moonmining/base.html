@@ -36,11 +36,13 @@
 {% endblock header_nav_collapse_left %}
 
 {% block header_nav_collapse_right %}
-    <li class="nav-item">
-        <a class="btn btn-success me-2" href="{% url 'moonmining:add_owner' %}" title="{% translate 'Add new corporation or update existing' %}">
-            <i class="fa-solid fa-plus"></i>&nbsp;Add Corporation
-        </a>
-    </li>
+    {% if perms.moonmining.upload_moon_scan %}
+        <li class="nav-item">
+            <a class="btn btn-success me-2" href="{% url 'moonmining:upload_survey' %}">
+                <i class="fa-solid fa-upload"></i>&nbsp;{% translate "Upload Moon Surveys" %}
+            </a>
+        </li>
+    {% endif %}
 {% endblock header_nav_collapse_right %}
 
 {% block header_nav_user_character_control %}
