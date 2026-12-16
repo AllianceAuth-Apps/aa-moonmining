@@ -426,7 +426,7 @@ def upload_survey(request):
     """Render upload survey page."""
     form = MoonScanForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
-        text = request.POST["scan"]
+        text = form.cleaned_data["scan"]
         tasks.process_survey_input.delay(text, request.user.pk)
         messages.success(
             request,

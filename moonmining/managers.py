@@ -1,6 +1,6 @@
 """Managers."""
 
-from collections import Counter, namedtuple
+from collections import namedtuple
 from typing import Any
 
 from typing_extensions import override
@@ -126,16 +126,24 @@ class MoonManagerBase(models.Manager):
             text: raw text input from user containing moon survey data
             user: (optional) user who submitted the data
         """
-        parsed_surveys, error_name = surveys.parse(text)
-        if parsed_surveys:
-            process_results, success = self._process_surveys(parsed_surveys, user)
-        else:
-            process_results = None
-            success = False
+        try:
+            parsed_surveys = surveys.parse(text)
+        except surveys.SurveyError as ex:
+            # Should not happen, because the form rejects invalid surveys.
+            logger.error("Survey from user %s is invalid: %s", user, ex)
+            if user:
+                notify(
+                    user=user,
+                    title=_("Moon survey rejected: Invalid input"),
+                    message=str(ex),
+                    level="danger",
+                )
+            return False
 
+        process_results, success = self._process_surveys(parsed_surveys, user)
         if user:
             success = self._send_survey_process_report_to_user(
-                process_results, error_name, user, success
+                process_results, user, success
             )
         return success
 
@@ -146,18 +154,7 @@ class MoonManagerBase(models.Manager):
 
         overall_success = True
         process_results = []
-        moon_name_counts = Counter(survey[0][0] for survey in surveys)
         for survey in surveys:
-            moon_name = survey[0][0]
-            if moon_name_counts[moon_name] > 1:
-                overall_success = False
-                process_results.append(
-                    SurveyProcessResult(
-                        moon_name=moon_name, success=False, error_name="duplicate moon"
-                    )
-                )
-                continue
-
             try:
                 moon: Moon = self._get_or_create_from_survey(survey)
                 moon_products = self._extract_moon_products(survey, moon)
@@ -210,25 +207,21 @@ class MoonManagerBase(models.Manager):
 
     @staticmethod
     def _send_survey_process_report_to_user(
-        process_results: list[SurveyProcessResult] | None,
-        error_name: str,
+        process_results: list[SurveyProcessResult],
         user: User,
         success: bool,
     ) -> bool:
         message = "We have completed processing your moon survey input:\n\n"
-        if process_results:
-            for num, process_result in enumerate(process_results):
-                moon_name = process_result.moon_name
-                if process_result.success:
-                    status = "OK"
-                    error_name = ""
-                else:
-                    status = "FAILED"
-                    success = False
-                    error_name = f"- {process_result.error_name}"
-                message += f"#{num + 1}: {moon_name}: {status} {error_name}\n"
-        else:
-            message += "\nProcessing failed"
+        for num, process_result in enumerate(process_results):
+            moon_name = process_result.moon_name
+            if process_result.success:
+                status = "OK"
+                error_name = ""
+            else:
+                status = "FAILED"
+                success = False
+                error_name = f"- {process_result.error_name}"
+            message += f"#{num + 1}: {moon_name}: {status} {error_name}\n"
 
         title_detail = "OK" if success else "FAILED"
         notify(

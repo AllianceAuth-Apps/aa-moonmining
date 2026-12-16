@@ -21,6 +21,7 @@ from moonmining.tests.testdata.factories import (
     RefineryFactory,
     UserMainMemberFactory,
 )
+from moonmining.tests.testdata.survey_data import fetch_survey_data
 from moonmining.views import moons
 
 
@@ -418,17 +419,34 @@ class TestUploadSurvey(TestCase):
         # given
         user = UserMainMemberFactory()
         self.client.force_login(user)
+        text = fetch_survey_data()[2]
 
         # when
-        response = self.client.post("/moonmining/upload_survey", {"scan": "dummy"})
+        response = self.client.post("/moonmining/upload_survey", {"scan": text})
 
         # then
         self.assertRedirects(
             response, "/moonmining/upload_survey", fetch_redirect_response=False
         )
-        mock_task.delay.assert_called_once_with("dummy", user.pk)
+        mock_task.delay.assert_called_once_with(text, user.pk)
         levels = [m.level for m in get_messages(response.wsgi_request)]
         self.assertListEqual(levels, [messages.SUCCESS])
+
+    def test_should_show_error_and_keep_text_when_survey_is_invalid(self, mock_task):
+        # given
+        user = UserMainMemberFactory()
+        self.client.force_login(user)
+
+        # when
+        response = self.client.post("/moonmining/upload_survey", {"scan": "dummy"})
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertTemplateUsed(response, "moonmining/upload_survey.html")
+        self.assertContains(response, "dummy: no ores found")
+        self.assertContains(response, "dummy</textarea>")
+        self.assertFalse(mock_task.delay.called)
+        self.assertFalse(list(get_messages(response.wsgi_request)))
 
     def test_should_show_error_when_survey_is_empty(self, mock_task):
         # given
