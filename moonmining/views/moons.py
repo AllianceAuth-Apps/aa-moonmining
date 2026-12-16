@@ -16,6 +16,7 @@ from django.http import Http404, HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
 from allianceauth.eveonline.evelinks import dotlan
 from app_utils.views import link_html
@@ -430,10 +431,14 @@ def upload_survey(request):
         tasks.process_survey_input.delay(text, request.user.pk)
         messages.success(
             request,
-            _(
-                "Your scan has been submitted for processing. "
-                "You will receive a notification once processing is complete."
-            ),
+            ngettext(
+                "Survey submitted for %(count)d moon. "
+                "You will receive a notification once processing is complete.",
+                "Survey submitted for %(count)d moons. "
+                "You will receive a notification once processing is complete.",
+                form.moon_count,
+            )
+            % {"count": form.moon_count},
         )
         return redirect("moonmining:upload_survey")
     context = {"page_title": _("Upload Moon Surveys"), "form": form}

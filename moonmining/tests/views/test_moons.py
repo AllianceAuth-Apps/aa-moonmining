@@ -432,6 +432,26 @@ class TestUploadSurvey(TestCase):
         levels = [m.level for m in get_messages(response.wsgi_request)]
         self.assertListEqual(levels, [messages.SUCCESS])
 
+    def test_should_confirm_number_of_submitted_moons(self, mock_task):
+        suffix = " You will receive a notification once processing is complete."
+        cases = [
+            (3, "Survey submitted for 1 moon."),
+            (2, "Survey submitted for 2 moons."),
+        ]
+        for fixture, expected in cases:
+            with self.subTest(expected):
+                # given
+                client = self.client_class()
+                client.force_login(UserMainMemberFactory())
+                text = fetch_survey_data()[fixture]
+
+                # when
+                response = client.post("/moonmining/upload_survey", {"scan": text})
+
+                # then
+                result = [str(m) for m in get_messages(response.wsgi_request)]
+                self.assertEqual(result, [expected + suffix])
+
     def test_should_show_error_and_keep_text_when_survey_is_invalid(self, mock_task):
         # given
         user = UserMainMemberFactory()
