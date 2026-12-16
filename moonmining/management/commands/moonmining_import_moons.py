@@ -12,6 +12,7 @@ from eveuniverse.models import EveMoon
 
 from allianceauth.services.hooks import get_extension_logger
 
+from moonmining.constants import CELESTIAL_IDS
 from moonmining.core.extractions import CalculatedMoonProduct
 from moonmining.models import EveOreType, Moon, MoonProduct
 
@@ -86,6 +87,12 @@ class Command(BaseCommand):
             for row in csv_reader:
                 try:
                     moon_id, product = self._parse_row(row)
+                    ore_type_id = product.ore_type_id
+                    if any(p.ore_type_id == ore_type_id for p in moons[moon_id]):
+                        raise ValueError(
+                            f"ore {ore_type_id} is included more than once "
+                            f"for moon {moon_id}"
+                        )
                 except ValueError as ex:
                     raise CommandError(
                         f"Invalid row in line {csv_reader.line_num}: {ex}"
@@ -111,15 +118,24 @@ class Command(BaseCommand):
             except ValueError:
                 raise ValueError(f'invalid value for "{field}": {raw!r}') from None
 
+        moon_id = values["moon_id"]
+        if moon_id not in CELESTIAL_IDS:
+            raise ValueError(
+                f'"moon_id" must be between {CELESTIAL_IDS[0]} '
+                f"and {CELESTIAL_IDS[-1]}, got {moon_id}"
+            )
+
+        ore_type_id = values["ore_type_id"]
+        if ore_type_id <= 0:
+            raise ValueError(f'"ore_type_id" must be greater than 0, got {ore_type_id}')
+
         amount = values["amount"]
         # bulk_create skips the model validators; this check also rejects NaN
         if not 0.0 <= amount <= 1.0:
             raise ValueError(f'"amount" must be between 0 and 1, got {amount}')
 
-        product = CalculatedMoonProduct(
-            ore_type_id=values["ore_type_id"], amount=amount
-        )
-        return values["moon_id"], product
+        product = CalculatedMoonProduct(ore_type_id=ore_type_id, amount=amount)
+        return moon_id, product
 
     def remove_existing_moons(
         self, moons: dict[int, list[CalculatedMoonProduct]]

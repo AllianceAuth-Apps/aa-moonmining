@@ -56,6 +56,9 @@ DATETIME_FORMAT = "%Y-%b-%d %H:%M"
 DATE_FORMAT = "%Y-%b-%d"
 VALUE_DIVIDER = 1_000_000_000
 
+# IDs of moons and planets
+CELESTIAL_IDS = range(40_000_000, 50_000_000)
+
 
 class IconSize(IntEnum):
     """Icon sizes."""

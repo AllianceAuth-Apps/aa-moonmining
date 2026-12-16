@@ -236,6 +236,46 @@ class TestImportMoons(NoSocketsTestCase):
             self._import_rows("40161708,45506,0.19\n40161709,45492,nan\n")
 
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_abort_with_line_number_when_moon_id_is_out_of_range(self):
+        for moon_id in (39999999, 50000000):
+            with (
+                self.subTest(moon_id=moon_id),
+                # when/then
+                self.assertRaisesMessage(
+                    CommandError,
+                    'Invalid row in line 3: "moon_id" must be between '
+                    f"40000000 and 49999999, got {moon_id}",
+                ),
+            ):
+                self._import_rows(f"40161708,45506,0.19\n{moon_id},45492,0.27\n")
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_abort_with_line_number_when_ore_type_id_is_not_positive(self):
+        for ore_type_id in (0, -1):
+            with (
+                self.subTest(ore_type_id=ore_type_id),
+                # when/then
+                self.assertRaisesMessage(
+                    CommandError,
+                    'Invalid row in line 3: "ore_type_id" must be greater than 0, '
+                    f"got {ore_type_id}",
+                ),
+            ):
+                self._import_rows(f"40161708,45506,0.19\n40161709,{ore_type_id},0.27\n")
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_abort_with_line_number_when_ore_is_included_more_than_once(self):
+        # when/then
+        with self.assertRaisesMessage(
+            CommandError,
+            "Invalid row in line 4: "
+            "ore 45506 is included more than once for moon 40161708",
+        ):
+            self._import_rows(
+                "40161708,45506,0.19\n40161709,45506,0.27\n40161708,45506,0.23\n"
+            )
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
     def test_should_not_import_any_moon_when_aborted(self):
         # when
         with self.assertRaises(CommandError):

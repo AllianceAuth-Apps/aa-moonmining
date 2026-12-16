@@ -6,11 +6,12 @@ from typing import TypeAlias
 
 from django.utils.translation import gettext as _
 
+from moonmining.constants import CELESTIAL_IDS
+
 _ROW_LENGTH = 7
 _ORE_TYPE_ID_COLUMN = 3
 _MOON_ID_COLUMN = 6
 _SOLAR_SYSTEM_IDS = range(30_000_000, 40_000_000)
-_CELESTIAL_IDS = range(40_000_000, 50_000_000)
 
 ParsedSurvey: TypeAlias = list[list[str]]
 """A parsed survey.
@@ -110,6 +111,6 @@ def _is_valid_product_row(row: list[str]) -> bool:
         0 <= quantity <= 1
         and ore_type_id > 0
         and solar_system_id in _SOLAR_SYSTEM_IDS
-        and planet_id in _CELESTIAL_IDS
-        and moon_id in _CELESTIAL_IDS
+        and planet_id in CELESTIAL_IDS
+        and moon_id in CELESTIAL_IDS
     )
