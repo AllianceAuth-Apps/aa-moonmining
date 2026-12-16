@@ -10,27 +10,27 @@
 
     <div class="card card-tabs">
         <div class="card-body">
-            <form action="{% url 'moonmining:upload_survey' %}" method="POST">
+            <form action="{% url 'moonmining:upload_surveys' %}" method="POST">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label" for="scan">
+                    <label class="form-label" for="survey_text">
                         {% translate "Paste your moon survey results below, e.g. from the EVE client or Discord." %}
                         {% translate "You will receive a notification once they have been processed." %}
                     </label>
                     <textarea
-                        class="form-control {% if form.scan.errors %}is-invalid{% endif %}"
-                        name="scan"
+                        class="form-control {% if form.survey_text.errors %}is-invalid{% endif %}"
+                        name="survey_text"
                         rows="15"
-                        id="scan"
+                        id="survey_text"
                         placeholder="Moon&#9;Moon Product&#9;Quantity&#9;Ore TypeID&#9;SolarSystemID&#9;PlanetID&#9;MoonID&#10;Auga V - Moon 1&#10;&#9;Cinnabar&#9;0.19&#9;45506&#9;30002542&#9;40161707&#9;40161708&#10;&#9;Cubic Bistot&#9;0.23&#9;46676&#9;30002542&#9;40161707&#9;40161708"
-                        {% if form.scan.errors %}aria-invalid="true" aria-describedby="scan-errors"{% endif %}
+                        {% if form.survey_text.errors %}aria-invalid="true" aria-describedby="survey_text-errors"{% endif %}
                         required
-                        autofocus>{{ form.scan.value|default:"" }}</textarea>
-                    {% if form.scan.errors %}
-                        <div class="invalid-feedback" id="scan-errors">{{ form.scan.errors|join:" " }}</div>
+                        autofocus>{{ form.survey_text.value|default:"" }}</textarea>
+                    {% if form.survey_text.errors %}
+                        <div class="invalid-feedback" id="survey_text-errors">{{ form.survey_text.errors|join:" " }}</div>
                     {% endif %}
                 </div>
-                <button class="btn btn-primary" type="submit" id="submit_scan">
+                <button class="btn btn-primary" type="submit" id="submit_surveys">
                     {% translate 'Submit Moon Surveys' %}
                 </button>
             </form>

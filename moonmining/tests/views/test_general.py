@@ -280,9 +280,9 @@ class TestViewsAreWorking(NoSocketsTestCase):
         )
         self.client.force_login(user)
         # when
-        response = self.client.get("/moonmining/upload_survey")
+        response = self.client.get("/moonmining/upload_surveys")
         # then
-        self.assertTemplateUsed(response, "moonmining/upload_survey.html")
+        self.assertTemplateUsed(response, "moonmining/upload_surveys.html")
 
     def test_should_open_moons_page(self):
         # given
@@ -418,7 +418,7 @@ class TestNoCorporationsMessage(NoSocketsTestCase):
 
 
 class TestUploadSurveysButton(NoSocketsTestCase):
-    BUTTON_LINK = 'href="/moonmining/upload_survey"'
+    BUTTON_LINK = 'href="/moonmining/upload_surveys"'
     PAGES = ["extractions", "moons", "reports"]
 
     def test_should_show_button_on_all_pages_when_user_has_permission(self):
