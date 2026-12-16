@@ -403,7 +403,10 @@ def moons(request):
 @permission_required("moonmining.basic_access")
 def moon_details(request, moon_pk: int):
     """Render moon details page."""
-    moon = get_object_or_404(Moon.objects.selected_related_defaults(), pk=moon_pk)
+    moon = get_object_or_404(
+        Moon.objects.selected_related_defaults().visible_to_user(request.user),
+        pk=moon_pk,
+    )
     context = {
         "page_title": moon.name,
         "moon": moon,

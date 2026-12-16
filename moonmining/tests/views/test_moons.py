@@ -271,6 +271,74 @@ class TestMoonInfo(TestCase):
         # then
         self.assertTemplateUsed(response, "moonmining/modals/moon_details.html")
 
+    def _open_page(self, moon, *permissions: str, user=None):
+        user = user or self._create_user(*permissions)
+        self.client.force_login(user)
+        return self.client.get(f"/moonmining/moon/{moon.pk}")
+
+    @staticmethod
+    def _create_user(*permissions: str):
+        return UserMainFactory(
+            permissions__=["moonmining.basic_access"]
+            + [f"moonmining.{name}" for name in permissions]
+        )
+
+    def test_should_not_show_moon_with_basic_access_only(self):
+        # given
+        moon = RefineryFactory().moon
+
+        # when
+        response = self._open_page(moon)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_should_show_owned_moon_to_users_who_can_see_its_links(self):
+        for permission in ["extractions_access", "reports_access"]:
+            with self.subTest(permission=permission):
+                # given
+                moon = RefineryFactory().moon
+
+                # when
+                response = self._open_page(moon, permission)
+
+                # then
+                self.assertEqual(response.status_code, HTTPStatus.OK)
+
+    def test_should_not_show_other_moons_without_permission(self):
+        for permission in ["extractions_access", "reports_access", "upload_moon_scan"]:
+            with self.subTest(permission=permission):
+                # given
+                moon = MoonFactory()
+
+                # when
+                response = self._open_page(moon, permission)
+
+                # then
+                self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_should_show_own_upload(self):
+        # given
+        user = self._create_user("upload_moon_scan")
+        moon = MoonFactory(products_updated_by=user)
+
+        # when
+        response = self._open_page(moon, user=user)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+
+    def test_should_not_show_own_upload_without_upload_permission(self):
+        # given
+        user = self._create_user()
+        moon = MoonFactory(products_updated_by=user)
+
+        # when
+        response = self._open_page(moon, user=user)
+
+        # then
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
 
 class TestMoonsDataFdd(TestCase):
     def test_should_return_fdd_for_all_moons(self):
