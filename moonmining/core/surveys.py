@@ -21,7 +21,10 @@ The row with the moon name, then one row per ore.
 
 
 class SurveyError(ValueError):
-    """The text is not a valid survey. The message is meant for the user."""
+    """A survey text is invalid.
+
+    The error message is for the user.
+    """
 
 
 def parse(text: str) -> list[ParsedSurvey]:
@@ -69,6 +72,14 @@ def _find_lines_that_start_a_scan(lines: list[list[str]]) -> list[int]:
 def _check(surveys: list[ParsedSurvey]) -> None:
     seen = set()
     for (moon_name, *_rest), *product_rows in surveys:
+        if moon_name == "Moon":
+            raise SurveyError(
+                _(
+                    "More than one header row found. "
+                    "Please paste the results of one survey at a time."
+                )
+            )
+
         if moon_name in seen:
             raise SurveyError(
                 _("%(moon)s: included more than once") % {"moon": moon_name}

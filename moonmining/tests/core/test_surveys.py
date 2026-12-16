@@ -298,6 +298,15 @@ class TestParse(SimpleTestCase):
         with self.assertRaisesMessage(surveys.SurveyError, "No moon survey found"):
             surveys.parse("")
 
+    def test_should_raise_error_when_text_has_several_header_rows(self):
+        # given
+        text = _survey_text(HEADER, MOON_1, PRODUCT_1A, HEADER, MOON_2, PRODUCT_2A)
+        # when/then
+        with self.assertRaisesMessage(
+            surveys.SurveyError, "More than one header row found"
+        ):
+            surveys.parse(text)
+
     def test_should_raise_error_when_survey_is_invalid(self):
         # when/then
         with self.assertRaisesMessage(surveys.SurveyError, "dummy: no ores found"):
