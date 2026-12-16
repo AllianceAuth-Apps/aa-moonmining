@@ -47,6 +47,14 @@ Extraction details | Mining ledger
 - **Jackpots**: The app can't tell you whether an extraction is a jackpot, because the notifications don't include the ore quality
 - **Discord notifications**: The app doesn't forward moon mining notifications to Discord – use [Structures](https://github.com/AllianceAuth-Apps/aa-structures) for that
 
+### Related apps
+
+These apps work well together with Moon Mining:
+
+- [Discord Notify](https://github.com/AllianceAuth-Apps/aa-discordnotify): Forward admin notifications to Discord as DMs, e.g. when someone adds a corporation
+- [Opcalendar](https://gitlab.com/paulipa/allianceauth-opcalendar): Show your extractions in a calendar together with your fleet operations
+- [Structures](https://github.com/AllianceAuth-Apps/aa-structures): Forward moon mining notifications to Discord channels, e.g. when an extraction has finished
+
 ## Installation
 
 ### Step 1 - Check prerequisites
@@ -241,14 +249,6 @@ moon_id,ore_type_id,amount
 40002788,46683,0.40017
 40002788,45511,0.0935172
 ```
-
-## Related apps
-
-These apps work well together with Moon Mining:
-
-- [Discord Notify](https://github.com/AllianceAuth-Apps/aa-discordnotify): Forward admin notifications to Discord as DMs, e.g. when someone adds a corporation
-- [Opcalendar](https://gitlab.com/paulipa/allianceauth-opcalendar): Show your extractions in a calendar together with your fleet operations
-- [Structures](https://github.com/AllianceAuth-Apps/aa-structures): Forward moon mining notifications to Discord channels, e.g. when an extraction has finished
 
 ## Support & Contribution
 
