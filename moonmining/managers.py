@@ -1,6 +1,6 @@
 """Managers."""
 
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from typing_extensions import override
 
@@ -28,7 +28,7 @@ from moonmining.core.extractions import CalculatedExtraction
 from moonmining.helpers import eve_entity_get_or_create_esi_safe
 
 if TYPE_CHECKING:
-    from moonmining.models import Moon
+    from moonmining.models import Extraction, Moon
 
 MAX_THREAD_WORKERS = 20
 BULK_BATCH_SIZE = 500
@@ -327,7 +327,9 @@ class ExtractionManagerBase(models.Manager):
             updated = True
         return updated
 
-    def _find_matching_extraction(self, calculated: CalculatedExtraction) -> Any:
+    def _find_matching_extraction(
+        self, calculated: CalculatedExtraction
+    ) -> "Extraction":
         if calculated.chunk_arrival_at:
             return self.get(
                 refinery_id=calculated.refinery_id,
@@ -345,7 +347,9 @@ class ExtractionManagerBase(models.Manager):
         )
         raise self.model.DoesNotExist
 
-    def _calc_update_need_and_status_change(self, calculated, extraction):
+    def _calc_update_need_and_status_change(
+        self, calculated: CalculatedExtraction, extraction: "Extraction"
+    ) -> tuple[bool, bool]:
         needs_update = False
         if calculated.canceled_at and not extraction.canceled_at:
             extraction.canceled_at = calculated.canceled_at
