@@ -15,6 +15,7 @@ from app_utils.testdata_factories import (
 )
 from app_utils.testing import NoSocketsTestCase, add_character_to_user
 
+from moonmining.constants import DATE_FORMAT
 from moonmining.models import Owner
 from moonmining.tests.testdata.factories import (
     ExtractionFactory,
@@ -455,3 +456,41 @@ class TestUploadSurveysButton(NoSocketsTestCase):
                 response = self.client.get(f"/moonmining/{page}")
                 # then
                 self.assertNotContains(response, self.BUTTON_LINK)
+
+
+class TestPageHeader(NoSocketsTestCase):
+    def test_should_show_title_on_all_pages(self):
+        # given
+        extraction = ExtractionFactory()
+        moon = extraction.refinery.moon
+        extraction_title = (
+            f"{moon} | {extraction.chunk_arrival_at.strftime(DATE_FORMAT)}"
+        )
+        pages = [
+            ("extractions", "Extractions"),
+            ("moons", "Moons"),
+            ("reports", "Reports"),
+            ("upload_surveys", "Upload Moon Surveys"),
+            (f"moon/{moon.pk}?new_page=yes", moon.name),
+            (f"extraction/{extraction.pk}?new_page=yes", extraction_title),
+            (f"extraction_ledger/{extraction.pk}?new_page=yes", extraction_title),
+        ]
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.reports_access",
+                "moonmining.upload_moon_scan",
+                "moonmining.view_moon_ledgers",
+            ],
+        )
+        self.client.force_login(user)
+        for page, title in pages:
+            with self.subTest(page=page):
+                # when
+                response = self.client.get(f"/moonmining/{page}")
+                # then
+                html = " ".join(response.content.decode().split())
+                self.assertIn(
+                    f'<h1 class="page-header text-center"> {title} </h1>', html
+                )
