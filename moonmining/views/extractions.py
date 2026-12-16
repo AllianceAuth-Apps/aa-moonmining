@@ -69,7 +69,7 @@ def extraction_ledger_button_html(extraction: Extraction) -> str:
         modal_id="modalExtractionLedger",
         fa_code="fas fa-table",
         ajax_url=reverse("moonmining:extraction_ledger", args=[extraction.pk]),
-        tooltip="Extraction ledger",
+        tooltip=_("Mining ledger"),
     )
     return new_var
 
@@ -287,7 +287,8 @@ def extraction_ledger(request, extraction_pk: int):
         "character_totals": character_totals,
     }
     if request.GET.get("new_page"):
-        context["title"] = _("Extraction Ledger")
+        context["title"] = _("Mining Ledger")
         context["content_file"] = "moonmining/partials/extraction_ledger.html"
+        context["full_width"] = True
         return render(request, "moonmining/_generic_modal_page.html", context)
     return render(request, "moonmining/modals/extraction_ledger.html", context)

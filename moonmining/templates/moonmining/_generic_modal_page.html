@@ -3,7 +3,7 @@
 {% load static %}
 
 {% block details %}
-    <div class="card mx-auto" style="max-width:900px;">
+    <div class="card{% if not full_width %} mx-auto{% endif %}"{% if not full_width %} style="max-width:900px;"{% endif %}>
         <div class="card-header">
             <h3 class="card-title">{{ title }}</h3>
         </div>

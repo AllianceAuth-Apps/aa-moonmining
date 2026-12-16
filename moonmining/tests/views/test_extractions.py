@@ -63,6 +63,7 @@ class TestExtractionsData(TestCase):
         self.assertIn("2019-Nov-20 00:01", obj["chunk_arrival_at"]["display"])
         self.assertIn(self.owner.corporation.corporation_name, obj["corporation_name"])
         self.assertIn("modalExtractionLedger", obj["details"])
+        self.assertIn('title="Mining ledger"', obj["details"])
 
     def test_should_not_show_extraction_when_user_has_no_permission(self):
         # given
@@ -238,6 +239,41 @@ class TestExtractionLedgerData(TestCase):
         # then
         self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertTemplateUsed(response, "moonmining/modals/extraction_ledger.html")
+
+    def test_should_show_button_to_open_ledger_in_new_tab(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.view_moon_ledgers",
+            ],
+        )
+        self.client.force_login(user)
+        url = f"/moonmining/extraction_ledger/{self.extraction.pk}"
+        # when
+        response = self.client.get(url)
+        # then
+        self.assertContains(response, f'href="{url}?new_page=yes"', count=1)
+
+    def test_should_show_active_menu_entry_on_ledger_page(self):
+        # given
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.view_moon_ledgers",
+            ],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            f"/moonmining/extraction_ledger/{self.extraction.pk}?new_page=yes"
+        )
+        # then
+        self.assertContains(
+            response, '<a class="nav-link active" href="#">Mining Ledger</a>', count=1
+        )
 
     def test_should_add_up_equal_ledger_entries_in_character_totals(self):
         # given

@@ -20,6 +20,11 @@
             <a class="nav-link {% renavactive request '/moonmining/extraction/' %}" href="#">{% translate 'Extraction Details' %}</a>
         </li>
     {% endif %}
+    {% if "/moonmining/extraction_ledger/" in request.path %}
+        <li class="nav-item">
+            <a class="nav-link {% renavactive request '/moonmining/extraction_ledger/' %}" href="#">{% translate 'Mining Ledger' %}</a>
+        </li>
+    {% endif %}
     <li class="nav-item">
         <a class="nav-link {% navactive request 'moonmining:moons' %}" href="{% url 'moonmining:moons' %}">{% translate 'Moons' %}</a>
     </li>
