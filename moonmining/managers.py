@@ -7,7 +7,7 @@ from typing_extensions import override
 from django.contrib.auth.models import User
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import models, transaction
-from django.db.models import ExpressionWrapper, F, FloatField, IntegerField, Sum
+from django.db.models import ExpressionWrapper, F, FloatField, IntegerField, Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
@@ -127,6 +127,22 @@ class MoonQuerySet(models.QuerySet):
             "refinery__owner__corporation__alliance",
             "label",
         )
+
+    def visible_to_user(self, user: User) -> models.QuerySet:
+        """Return moons the user can find in the moons list, extractions or reports."""
+        if user.has_perm("moonmining.view_all_moons"):
+            return self
+
+        visible = Q(pk__in=[])
+        if user.has_perm("moonmining.extractions_access") or user.has_perm(
+            "moonmining.reports_access"
+        ):
+            visible |= Q(refinery__isnull=False)
+
+        if user.has_perm("moonmining.upload_moon_scan"):
+            visible |= Q(products_updated_by=user)
+
+        return self.filter(visible)
 
 
 class MoonManagerBase(models.Manager):

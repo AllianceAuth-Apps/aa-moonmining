@@ -249,7 +249,7 @@ class TestViewsAreWorking(NoSocketsTestCase):
         moon = MoonFactory()
         user = UserMainFactory(
             main_character__scopes=Owner.esi_scopes(),
-            permissions__=["moonmining.basic_access"],
+            permissions__=["moonmining.basic_access", "moonmining.view_all_moons"],
         )
         self.client.force_login(user)
         # when
