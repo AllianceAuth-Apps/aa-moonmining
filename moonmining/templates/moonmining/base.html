@@ -38,13 +38,18 @@
             <a class="nav-link {% navactive request 'moonmining:reports' %}" href="{% url 'moonmining:reports' %}">{% translate 'Reports' %}</a>
         </li>
     {% endif %}
+    {% if "/moonmining/upload_surveys" in request.path %}
+        <li class="nav-item">
+            <a class="nav-link {% renavactive request '/moonmining/upload_surveys' %}" href="#">{% translate 'Upload Surveys' %}</a>
+        </li>
+    {% endif %}
 {% endblock header_nav_collapse_left %}
 
 {% block header_nav_collapse_right %}
     {% if perms.moonmining.upload_moon_scan %}
         <li class="nav-item">
             <a class="btn btn-success me-2" href="{% url 'moonmining:upload_surveys' %}">
-                <i class="fa-solid fa-upload"></i>&nbsp;{% translate "Upload Moon Surveys" %}
+                <i class="fa-solid fa-upload"></i>&nbsp;{% translate "Upload Surveys" %}
             </a>
         </li>
     {% endif %}

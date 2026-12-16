@@ -153,7 +153,7 @@ To see the extractions and mining ledgers of a corporation, click on "Add Corpor
 
 ### Uploading moon surveys
 
-To add moons to your database, click on "Upload Moon Surveys" in the top bar. Then paste the results of your survey scans into the form, e.g. from the EVE client or Discord. The rarity class and value of each moon are calculated automatically.
+To add moons to your database, click on "Upload Surveys" in the top bar. Then paste the results of your survey scans into the form, e.g. from the EVE client or Discord. The rarity class and value of each moon are calculated automatically.
 
 ### Labels
 

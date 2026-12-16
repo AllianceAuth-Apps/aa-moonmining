@@ -467,7 +467,7 @@ class TestPageHeader(NoSocketsTestCase):
             ("extractions", "Extractions"),
             ("moons", "Moons"),
             ("reports", "Reports"),
-            ("upload_surveys", "Upload Moon Surveys"),
+            ("upload_surveys", "Upload Surveys"),
             (f"moon/{moon.pk}?new_page=yes", "Moon Details"),
             (f"extraction/{extraction.pk}?new_page=yes", "Extraction Details"),
             (f"extraction_ledger/{extraction.pk}?new_page=yes", "Mining Ledger"),
@@ -547,3 +547,16 @@ class TestPageHeader(NoSocketsTestCase):
                     response.content.decode(),
                     rf'<h5 class="modal-title" id="\w+">{title}</h5>',
                 )
+
+    def test_should_show_active_menu_entry_on_upload_page(self):
+        # given
+        user = UserMainFactory(
+            permissions__=["moonmining.basic_access", "moonmining.upload_moon_scan"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/upload_surveys")
+        # then
+        self.assertContains(
+            response, '<a class="nav-link active" href="#">Upload Surveys</a>', count=1
+        )
