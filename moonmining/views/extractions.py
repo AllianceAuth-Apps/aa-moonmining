@@ -63,6 +63,12 @@ def extractions(request):
     return render(request, "moonmining/extractions.html", context)
 
 
+def _extraction_title(extraction: Extraction) -> str:
+    """Return title for identifying an extraction."""
+    arrival_date = extraction.chunk_arrival_at.strftime(DATE_FORMAT)
+    return f"{extraction.refinery.moon} | {arrival_date}"
+
+
 def extraction_ledger_button_html(extraction: Extraction) -> str:
     """Return HTML to render extraction ledger button."""
     new_var = fontawesome_modal_button_html(
@@ -211,14 +217,11 @@ def extraction_details(request, extraction_pk: int):
         pk=extraction_pk,
     )
     context = {
-        "page_title": (
-            f"{extraction.refinery.moon} "
-            f"| {extraction.chunk_arrival_at.strftime(DATE_FORMAT)}"
-        ),
+        "page_title": _("Extraction Details"),
         "extraction": extraction,
     }
     if request.GET.get("new_page"):
-        context["title"] = _("Extraction")
+        context["title"] = _extraction_title(extraction)
         context["content_file"] = "moonmining/partials/extraction_details.html"
         return render(request, "moonmining/_generic_modal_page.html", context)
 
@@ -276,10 +279,7 @@ def extraction_ledger(request, extraction_pk: int):
         )
     )
     context = {
-        "page_title": (
-            f"{extraction.refinery.moon} "
-            f"| {extraction.chunk_arrival_at.strftime(DATE_FORMAT)}"
-        ),
+        "page_title": _("Mining Ledger"),
         "extraction": extraction,
         "total_value": total_value,
         "total_volume": total_volume,
@@ -287,7 +287,7 @@ def extraction_ledger(request, extraction_pk: int):
         "character_totals": character_totals,
     }
     if request.GET.get("new_page"):
-        context["title"] = _("Mining Ledger")
+        context["title"] = _extraction_title(extraction)
         context["content_file"] = "moonmining/partials/extraction_ledger.html"
         context["full_width"] = True
         return render(request, "moonmining/_generic_modal_page.html", context)

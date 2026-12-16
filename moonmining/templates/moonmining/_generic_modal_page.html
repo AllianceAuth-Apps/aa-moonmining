@@ -2,6 +2,8 @@
 {% load i18n %}
 {% load static %}
 
+{% block page_title %}{{ title }} - {{ block.super }}{% endblock %}
+
 {% block details %}
     <div class="card{% if not full_width %} mx-auto{% endif %}"{% if not full_width %} style="max-width:900px;"{% endif %}>
         <div class="card-header">
