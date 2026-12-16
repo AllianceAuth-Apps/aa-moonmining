@@ -1,7 +1,6 @@
 """Managers."""
 
-from collections import namedtuple
-from typing import Any
+from typing import Any, NamedTuple
 
 from typing_extensions import override
 
@@ -12,6 +11,7 @@ from django.db.models import ExpressionWrapper, F, FloatField, IntegerField, Sum
 from django.db.models.functions import Coalesce
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
+from esi.exceptions import HTTPClientError, HTTPServerError
 from eveuniverse.managers import EveTypeManager
 from eveuniverse.models import EveMoon
 
@@ -31,9 +31,19 @@ MAX_THREAD_WORKERS = 20
 BULK_BATCH_SIZE = 500
 logger = get_extension_logger(__name__)
 
-SurveyProcessResult = namedtuple(
-    "SurveyProcessResult", ["moon_name", "success", "error_name"]
-)
+
+class ProcessedSurvey(NamedTuple):
+    """Processed result of a survey for a moon."""
+
+    moon_name: str
+    success: bool
+    reason: str
+
+
+def _esi_failure_reason(ex: HTTPClientError | HTTPServerError) -> str:
+    status = f"ESI error {ex.status_code}"
+    text = getattr(ex.data, "error", None)
+    return f"{text} ({status})" if text else status
 
 
 class EveOreTypeManger(EveTypeManager):
@@ -149,7 +159,7 @@ class MoonManagerBase(models.Manager):
 
     def _process_surveys(
         self, surveys: list, user: User | None
-    ) -> tuple[list[SurveyProcessResult], bool]:
+    ) -> tuple[list[ProcessedSurvey], bool]:
         from moonmining.models import Moon
 
         overall_success = True
@@ -161,6 +171,11 @@ class MoonManagerBase(models.Manager):
                 moon.update_products(moon_products, updated_by=user)
                 logger.info("Added moon survey for %s", moon.name)
 
+            except (HTTPClientError, HTTPServerError) as ex:
+                # No traceback, because this is not a bug, e.g. an invalid moon ID.
+                reason = _esi_failure_reason(ex)
+                logger.warning("Survey for %s failed: %s", survey[0][0], reason)
+                overall_success = success = False
             except Exception as ex:
                 # FIXME: Reduce broad exception
                 logger.warning(
@@ -168,18 +183,17 @@ class MoonManagerBase(models.Manager):
                     survey,
                     exc_info=True,
                 )
-                error_name = type(ex).__name__
+                reason = type(ex).__name__
                 overall_success = success = False
-                moon = None
             else:
                 success = True
-                error_name = None
+                reason = ""
 
             process_results.append(
-                SurveyProcessResult(
-                    moon_name=moon.name if moon else "",
+                ProcessedSurvey(
+                    moon_name=survey[0][0],
                     success=success,
-                    error_name=error_name,
+                    reason=reason,
                 )
             )
         return process_results, overall_success
@@ -207,7 +221,7 @@ class MoonManagerBase(models.Manager):
 
     @staticmethod
     def _send_survey_process_report_to_user(
-        process_results: list[SurveyProcessResult],
+        process_results: list[ProcessedSurvey],
         user: User,
         success: bool,
     ) -> bool:
@@ -216,12 +230,10 @@ class MoonManagerBase(models.Manager):
             moon_name = process_result.moon_name
             if process_result.success:
                 status = "OK"
-                error_name = ""
             else:
-                status = "FAILED"
+                status = f"FAILED - {process_result.reason}"
                 success = False
-                error_name = f"- {process_result.error_name}"
-            message += f"#{num + 1}: {moon_name}: {status} {error_name}\n"
+            message += f"#{num + 1}: {moon_name}: {status}\n"
 
         title_detail = "OK" if success else "FAILED"
         notify(
