@@ -492,6 +492,36 @@ class TestProcessSurveyInput(NoSocketsTestCase):
             ],
         )
 
+    @pook.on
+    @patch(MANAGERS_PATH + ".notify", spec=True)
+    def test_should_not_create_moon_when_ore_is_unknown(self, mock_notify):
+        # given
+        user = UserMainMemberFactory()
+        EveMoonFactory(id=40161708, name="Auga V - Moon 1")
+        EveOreTypeFactory(id=45506, name="Cinnabar")
+        pook.get(
+            make_esi_url("universe/types/99"),
+            reply=HTTPStatus.NOT_FOUND,
+            response_json={"error": "Type not found"},
+        )
+        rows = [
+            ["Auga V - Moon 1"],
+            ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
+            ["", "Bitumens", "0.27", "99", "30002542", "40161707", "40161708"],
+        ]
+        text = "\n".join("\t".join(row) for row in rows)
+
+        # when
+        result = Moon.objects.update_moons_from_survey(text, user)
+
+        # then
+        self.assertFalse(result)
+        self.assertIn(
+            "#1: Auga V - Moon 1: FAILED - Type not found (ESI error 404)",
+            mock_notify.call_args.kwargs["message"],
+        )
+        self.assertFalse(Moon.objects.exists())
+
     def test_should_report_reason_when_processing_failed(self):
         error_data = SimpleNamespace(error="Bad gateway")
         cases = [

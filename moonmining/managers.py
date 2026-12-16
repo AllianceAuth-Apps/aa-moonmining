@@ -1,6 +1,6 @@
 """Managers."""
 
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from typing_extensions import override
 
@@ -26,6 +26,9 @@ from moonmining.constants import EveCategoryId
 from moonmining.core import surveys
 from moonmining.core.extractions import CalculatedExtraction
 from moonmining.helpers import eve_entity_get_or_create_esi_safe
+
+if TYPE_CHECKING:
+    from moonmining.models import Moon
 
 MAX_THREAD_WORKERS = 20
 BULK_BATCH_SIZE = 500
@@ -158,17 +161,13 @@ class MoonManagerBase(models.Manager):
         return success
 
     def _process_surveys(
-        self, surveys: list, user: User | None
+        self, parsed_surveys: list[surveys.ParsedSurvey], user: User | None
     ) -> tuple[list[ProcessedSurvey], bool]:
-        from moonmining.models import Moon
-
         overall_success = True
         process_results = []
-        for survey in surveys:
+        for survey in parsed_surveys:
             try:
-                moon: Moon = self._get_or_create_from_survey(survey)
-                moon_products = self._extract_moon_products(survey, moon)
-                moon.update_products(moon_products, updated_by=user)
+                moon = self._update_or_create_from_survey(survey, user)
                 logger.info("Added moon survey for %s", moon.name)
 
             except (HTTPClientError, HTTPServerError) as ex:
@@ -198,25 +197,25 @@ class MoonManagerBase(models.Manager):
             )
         return process_results, overall_success
 
-    def _extract_moon_products(self, survey, moon):
+    def _update_or_create_from_survey(
+        self, survey: surveys.ParsedSurvey, user: User | None
+    ) -> "Moon":
         from moonmining.models import EveOreType, MoonProduct
 
-        moon_products = []
-        survey = survey[1:]
-        for row in survey:
-            # Trim off the empty index at the front
-            product_data = row[1:]
-            ore_type = EveOreType.objects.get_or_create_esi(id=product_data[2])[0]
-            moon_products.append(
-                MoonProduct(moon=moon, amount=product_data[1], ore_type=ore_type)
-            )
+        product_rows = survey[1:]
+        eve_moon = EveMoon.objects.get_or_create_esi(id=product_rows[0][6])[0]
+        ore_types = [
+            EveOreType.objects.get_or_create_esi(id=row[3])[0] for row in product_rows
+        ]
 
-        return moon_products
-
-    def _get_or_create_from_survey(self, survey):
-        moon_id = survey[1][6]
-        eve_moon = EveMoon.objects.get_or_create_esi(id=moon_id)[0]
+        # Create our own moon only after all ESI lookups have worked,
+        # else it would remain in the moon list without ores.
         moon = self.get_or_create(eve_moon=eve_moon)[0]
+        moon_products = [
+            MoonProduct(moon=moon, amount=row[2], ore_type=ore_type)
+            for row, ore_type in zip(product_rows, ore_types, strict=True)
+        ]
+        moon.update_products(moon_products, updated_by=user)
         return moon
 
     @staticmethod
