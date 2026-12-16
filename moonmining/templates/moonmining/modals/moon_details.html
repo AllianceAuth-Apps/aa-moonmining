@@ -1,2 +1,2 @@
 {% url "moonmining:moon_details" moon.pk as new_page_url %}
-{% include "moonmining/modals/content_base.html" with modal_content_id="modalMoonDetailsContent" modal_body_url="moonmining/partials/moon_details.html" modal_title="Moon" new_page_url=new_page_url %}
+{% include "moonmining/modals/content_base.html" with modal_content_id="modalMoonDetailsContent" modal_body_url="moonmining/partials/moon_details.html" modal_title=page_title new_page_url=new_page_url %}

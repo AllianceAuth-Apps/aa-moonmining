@@ -30,5 +30,5 @@ def upload_surveys(request):
             % {"count": form.moon_count},
         )
         return redirect("moonmining:upload_surveys")
-    context = {"page_title": _("Upload Moon Surveys"), "form": form}
+    context = {"page_title": _("Upload Surveys"), "form": form}
     return render(request, "moonmining/upload_surveys.html", context=context)

@@ -15,6 +15,7 @@ from app_utils.testdata_factories import (
 )
 from app_utils.testing import NoSocketsTestCase, add_character_to_user
 
+from moonmining.constants import DATE_FORMAT
 from moonmining.models import Owner
 from moonmining.tests.testdata.factories import (
     ExtractionFactory,
@@ -455,3 +456,107 @@ class TestUploadSurveysButton(NoSocketsTestCase):
                 response = self.client.get(f"/moonmining/{page}")
                 # then
                 self.assertNotContains(response, self.BUTTON_LINK)
+
+
+class TestPageHeader(NoSocketsTestCase):
+    def test_should_show_title_on_all_pages(self):
+        # given
+        extraction = ExtractionFactory()
+        moon = extraction.refinery.moon
+        pages = [
+            ("extractions", "Extractions"),
+            ("moons", "Moons"),
+            ("reports", "Reports"),
+            ("upload_surveys", "Upload Surveys"),
+            (f"moon/{moon.pk}?new_page=yes", "Moon Details"),
+            (f"extraction/{extraction.pk}?new_page=yes", "Extraction Details"),
+            (f"extraction_ledger/{extraction.pk}?new_page=yes", "Mining Ledger"),
+        ]
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.reports_access",
+                "moonmining.upload_moon_scan",
+                "moonmining.view_moon_ledgers",
+            ],
+        )
+        self.client.force_login(user)
+        for page, title in pages:
+            with self.subTest(page=page):
+                # when
+                response = self.client.get(f"/moonmining/{page}")
+                # then
+                html = " ".join(response.content.decode().split())
+                self.assertIn(
+                    f'<h1 class="page-header text-center"> {title} </h1>', html
+                )
+
+    def test_should_show_name_on_detail_pages(self):
+        # given
+        extraction = ExtractionFactory()
+        moon = extraction.refinery.moon
+        extraction_name = (
+            f"{moon} | {extraction.chunk_arrival_at.strftime(DATE_FORMAT)}"
+        )
+        pages = [
+            (f"moon/{moon.pk}", "Moon Details", moon.name),
+            (f"extraction/{extraction.pk}", "Extraction Details", extraction_name),
+            (f"extraction_ledger/{extraction.pk}", "Mining Ledger", extraction_name),
+        ]
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.view_moon_ledgers",
+            ],
+        )
+        self.client.force_login(user)
+        for page, title, name in pages:
+            with self.subTest(page=page):
+                # when
+                response = self.client.get(f"/moonmining/{page}?new_page=yes")
+                # then
+                self.assertContains(
+                    response, f'<h3 class="card-title">{name}</h3>', count=1
+                )
+                self.assertContains(response, f"{name} - {title} - Moon Mining")
+
+    def test_should_show_same_title_on_modals(self):
+        # given
+        extraction = ExtractionFactory()
+        pages = [
+            (f"moon/{extraction.refinery.moon.pk}", "Moon Details"),
+            (f"extraction/{extraction.pk}", "Extraction Details"),
+            (f"extraction_ledger/{extraction.pk}", "Mining Ledger"),
+        ]
+        user = UserMainFactory(
+            permissions__=[
+                "moonmining.basic_access",
+                "moonmining.extractions_access",
+                "moonmining.view_moon_ledgers",
+            ],
+        )
+        self.client.force_login(user)
+        for page, title in pages:
+            with self.subTest(page=page):
+                # when
+                response = self.client.get(f"/moonmining/{page}")
+                # then
+                self.assertRegex(
+                    response.content.decode(),
+                    rf'<h5 class="modal-title" id="\w+">{title}</h5>',
+                )
+
+    def test_should_show_active_menu_entry_on_upload_page(self):
+        # given
+        user = UserMainFactory(
+            permissions__=["moonmining.basic_access", "moonmining.upload_moon_scan"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get("/moonmining/upload_surveys")
+        # then
+        self.assertContains(
+            response, '<a class="nav-link active" href="#">Upload Surveys</a>', count=1
+        )

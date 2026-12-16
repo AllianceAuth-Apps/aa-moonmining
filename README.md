@@ -12,15 +12,15 @@ Track your moon extractions and scout new moons.
 
 **[Installation](#installation)** · **[User Guide](#user-guide)** · **[Discord](https://discord.gg/zmh52wnfvM)**
 
-<img src="https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moons.png" width="700" alt="Moon Mining list of all moons">
+<img src="https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/extractions.png" width="700" alt="Moon Mining list of upcoming extractions">
 <br><br>
 
 </div>
 
 ## Features
 
-- **Moon scouting**: Find the best moons in your area by combining the survey scans of all your pilots into one shared database
 - **Extractions**: See what is coming up and what is past for all refineries of your corporations, with chunk arrival times, status and ores
+- **Moon scouting**: Find the best moons in your area by combining the survey scans of all your pilots into one shared database
 - **Mining ledger**: See who mined what from each extraction – both your corporation members and any randoms who showed up
 - **Reports**: See how much your moons could earn you per month, and how much each member has mined, alts included
 - **ESI pricing**: Moons and extractions are valued with the average market prices from ESI – either directly by ore or by their reprocessed materials
@@ -30,11 +30,13 @@ Track your moon extractions and scout new moons.
 > [!NOTE]
 > Moon Mining is an app for [Alliance Auth](https://gitlab.com/allianceauth/allianceauth), the popular community platform for managing EVE Online groups. You need a running Alliance Auth installation to use it.
 
-Upcoming extractions | Income report
+Extraction details | Mining ledger
 :--: | :--:
-[![Upcoming extractions](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/extractions.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/extractions.png) | [![Income report](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/report.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/report.png)
-**Moon details** | **Mining ledger**
-[![Moon details](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moon_details.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moon_details.png) | [![Mining ledger](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/mining_ledger.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/mining_ledger.png)
+[![Extraction details](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/extraction_details.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/extraction_details.png) | [![Mining ledger](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/mining_ledger.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/mining_ledger.png)
+**All moons** | **Moon details**
+[![All moons](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moons.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moons.png) | [![Moon details](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moon_details.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/moon_details.png)
+**Upload surveys** | **Income report**
+[![Upload surveys](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/upload_surveys.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/upload_surveys.png) | [![Income report](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/report.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-moonmining/main/assets/report.png)
 
 *All ore compositions and ISK values shown are fake.*
 
@@ -44,6 +46,14 @@ Upcoming extractions | Income report
 - **Missing ores and values**: Some extractions may have no ores or value, because the app gets this information from notifications and ESI only returns the latest ones
 - **Jackpots**: The app can't tell you whether an extraction is a jackpot, because the notifications don't include the ore quality
 - **Discord notifications**: The app doesn't forward moon mining notifications to Discord – use [Structures](https://github.com/AllianceAuth-Apps/aa-structures) for that
+
+### Related apps
+
+These apps work well together with Moon Mining:
+
+- [Discord Notify](https://github.com/AllianceAuth-Apps/aa-discordnotify): Forward admin notifications to Discord as DMs, e.g. when someone adds a corporation
+- [Opcalendar](https://gitlab.com/paulipa/allianceauth-opcalendar): Show your extractions in a calendar together with your fleet operations
+- [Structures](https://github.com/AllianceAuth-Apps/aa-structures): Forward moon mining notifications to Discord channels, e.g. when an extraction has finished
 
 ## Installation
 
@@ -153,7 +163,7 @@ To see the extractions and mining ledgers of a corporation, click on "Add Corpor
 
 ### Uploading moon surveys
 
-To add moons to your database, click on "Upload Moon Surveys" in the top bar. Then paste the results of your survey scans into the form, e.g. from the EVE client or Discord. The rarity class and value of each moon are calculated automatically.
+To add moons to your database, click on "Upload Surveys" in the top bar. Then paste the results of your survey scans into the form, e.g. from the EVE client or Discord. The rarity class and value of each moon are calculated automatically.
 
 ### Labels
 
@@ -239,14 +249,6 @@ moon_id,ore_type_id,amount
 40002788,46683,0.40017
 40002788,45511,0.0935172
 ```
-
-## Related apps
-
-These apps work well together with Moon Mining:
-
-- [Discord Notify](https://github.com/AllianceAuth-Apps/aa-discordnotify): Forward admin notifications to Discord as DMs, e.g. when someone adds a corporation
-- [Opcalendar](https://gitlab.com/paulipa/allianceauth-opcalendar): Show your extractions in a calendar together with your fleet operations
-- [Structures](https://github.com/AllianceAuth-Apps/aa-structures): Forward moon mining notifications to Discord channels, e.g. when an extraction has finished
 
 ## Support & Contribution
 

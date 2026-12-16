@@ -408,14 +408,14 @@ def moon_details(request, moon_pk: int):
         pk=moon_pk,
     )
     context = {
-        "page_title": moon.name,
+        "page_title": _("Moon Details"),
         "moon": moon,
         "use_reprocess_pricing": MOONMINING_USE_REPROCESS_PRICING,
         "reprocessing_yield": MOONMINING_REPROCESSING_YIELD * 100,
         "total_volume_per_month": MOONMINING_VOLUME_PER_MONTH / 1000000,
     }
     if request.GET.get("new_page"):
-        context["title"] = _("Moon")
+        context["title"] = moon.name
         context["content_file"] = "moonmining/partials/moon_details.html"
         return render(request, "moonmining/_generic_modal_page.html", context)
     return render(request, "moonmining/modals/moon_details.html", context)
