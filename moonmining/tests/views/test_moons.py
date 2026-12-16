@@ -1,8 +1,5 @@
 from http import HTTPStatus
-from unittest.mock import patch
 
-from django.contrib import messages
-from django.contrib.messages import get_messages
 from django.test import RequestFactory, TestCase
 from eveuniverse.tests.testdata.factories_2 import EveSolarSystemFactory
 
@@ -19,7 +16,6 @@ from moonmining.tests.testdata.factories import (
     MoonProductFactory,
     OwnerFactory,
     RefineryFactory,
-    UserMainMemberFactory,
 )
 from moonmining.views import moons
 
@@ -410,36 +406,3 @@ class TestMoonsDataFdd(TestCase):
         )
         # then
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
-
-
-@patch("moonmining.views.moons.tasks.process_survey_input")
-class TestUploadSurvey(TestCase):
-    def test_should_start_processing_when_survey_is_valid(self, mock_task):
-        # given
-        user = UserMainMemberFactory()
-        self.client.force_login(user)
-
-        # when
-        response = self.client.post("/moonmining/upload_survey", {"scan": "dummy"})
-
-        # then
-        self.assertRedirects(
-            response, "/moonmining/upload_survey", fetch_redirect_response=False
-        )
-        mock_task.delay.assert_called_once_with("dummy", user.pk)
-        levels = [m.level for m in get_messages(response.wsgi_request)]
-        self.assertListEqual(levels, [messages.SUCCESS])
-
-    def test_should_show_error_when_survey_is_empty(self, mock_task):
-        # given
-        user = UserMainMemberFactory()
-        self.client.force_login(user)
-
-        # when
-        response = self.client.post("/moonmining/upload_survey", {"scan": ""})
-
-        # then
-        self.assertEqual(response.status_code, HTTPStatus.OK)
-        self.assertTemplateUsed(response, "moonmining/upload_survey.html")
-        self.assertContains(response, "This field is required.")
-        self.assertFalse(mock_task.delay.called)

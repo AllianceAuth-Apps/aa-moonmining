@@ -1,9 +1,14 @@
 import datetime as dt
+from http import HTTPStatus
+from types import SimpleNamespace
 from unittest.mock import patch
+
+import pook
 
 from django.db.models import Sum
 from django.test import TestCase
 from django.utils.timezone import now
+from esi.exceptions import HTTPClientError, HTTPServerError
 from eveuniverse.tests.testdata.factories_2 import (
     EveEntityCharacterFactory,
     EveMarketPriceFactory,
@@ -30,6 +35,7 @@ from moonmining.tests.testdata.factories import (
     OreTypeMaterialFactory,
     RefineryFactory,
     UserMainMemberFactory,
+    make_esi_url,
 )
 from moonmining.tests.testdata.survey_data import fetch_survey_data
 
@@ -413,21 +419,95 @@ class TestProcessSurveyInput(NoSocketsTestCase):
         self.assertEqual(m2.products.get(ore_type_id=46678).amount, 0.29)
 
     @patch(MANAGERS_PATH + ".notify", spec=True)
-    def test_should_reject_moon_that_appears_more_than_once(self, mock_notify):
+    def test_should_reject_input_when_one_moon_is_invalid(self, mock_notify):
         # given
         user = UserMainMemberFactory()
         EveMoonFactory(id=40161708, name="Auga V - Moon 1")
         EveMoonFactory(id=40161709, name="Auga V - Moon 2")
         EveOreTypeFactory(id=45492, name="Bitumens")
         EveOreTypeFactory(id=45506, name="Cinnabar")
-        EveOreTypeFactory(id=46676, name="Cubic Bistot")
         rows = [
             ["Auga V - Moon 1"],
             ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
             ["Auga V - Moon 2"],
-            ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "40161709"],
+            ["", "Bitumens", "0.27"],
+        ]
+        text = "\n".join("\t".join(row) for row in rows)
+
+        # when
+        with self.assertLogs("extensions." + MANAGERS_PATH, "ERROR") as logs:
+            result = Moon.objects.update_moons_from_survey(text, user)
+
+        # then
+        self.assertFalse(result)
+        self.assertFalse(Moon.objects.exists())
+        reason = "Auga V - Moon 2: invalid row for Bitumens"
+        self.assertIn(reason, logs.output[0])
+        mock_notify.assert_called_once_with(
+            user=user,
+            title="Moon survey rejected: Invalid input",
+            message=reason,
+            level="danger",
+        )
+
+    @pook.on
+    @patch(MANAGERS_PATH + ".notify", spec=True)
+    def test_should_report_unknown_moon_and_save_the_others(self, mock_notify):
+        # given
+        user = UserMainMemberFactory()
+        EveMoonFactory(id=40161708, name="Auga V - Moon 1")
+        EveOreTypeFactory(id=45492, name="Bitumens")
+        EveOreTypeFactory(id=45506, name="Cinnabar")
+        pook.get(
+            make_esi_url("universe/moons/49999999"),
+            reply=HTTPStatus.NOT_FOUND,
+            response_json={"error": "Moon not found"},
+        )
+        rows = [
             ["Auga V - Moon 1"],
-            ["", "Cubic Bistot", "0.81", "46676", "30002542", "40161707", "40161708"],
+            ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
+            ["Auga V - Moon 2"],
+            ["", "Bitumens", "0.27", "45492", "30002542", "40161707", "49999999"],
+        ]
+        text = "\n".join("\t".join(row) for row in rows)
+
+        # when
+        with self.assertLogs("extensions." + MANAGERS_PATH, "WARNING") as logs:
+            result = Moon.objects.update_moons_from_survey(text, user)
+
+        # then
+        self.assertFalse(result)
+        self.assertEqual(
+            [record.getMessage() for record in logs.records],
+            ["Survey for Auga V - Moon 2 failed: Moon not found (ESI error 404)"],
+        )
+        self.assertIsNone(logs.records[0].exc_info)
+        self.assertEqual(Moon.objects.get().pk, 40161708)
+        lines = mock_notify.call_args.kwargs["message"].splitlines()
+        self.assertEqual(
+            [line.strip() for line in lines[2:]],
+            [
+                "#1: Auga V - Moon 1: OK",
+                "#2: Auga V - Moon 2: FAILED - Moon not found (ESI error 404)",
+            ],
+        )
+
+    @pook.on
+    @patch(MANAGERS_PATH + ".notify", spec=True)
+    def test_should_not_create_moon_when_ore_is_unknown(self, mock_notify):
+        # given
+        user = UserMainMemberFactory()
+        EveMoonFactory(id=40161708, name="Auga V - Moon 1")
+        EveOreTypeFactory(id=45506, name="Cinnabar")
+        pook.get(
+            make_esi_url("universe/types/99"),
+            reply=HTTPStatus.NOT_FOUND,
+            response_json={"error": "Type not found"},
+        )
+        rows = [
+            ["Auga V - Moon 1"],
+            ["", "Cinnabar", "0.19", "45506", "30002542", "40161707", "40161708"],
+            ["", "Bitumens", "0.27", "99", "30002542", "40161707", "40161708"],
         ]
         text = "\n".join("\t".join(row) for row in rows)
 
@@ -436,13 +516,54 @@ class TestProcessSurveyInput(NoSocketsTestCase):
 
         # then
         self.assertFalse(result)
-        self.assertFalse(Moon.objects.filter(pk=40161708).exists())
-        m2 = Moon.objects.get(pk=40161709)
-        self.assertEqual(m2.products.get(ore_type_id=45492).amount, 0.27)
-        message = mock_notify.call_args.kwargs["message"]
-        self.assertIn("#1: Auga V - Moon 1: FAILED - duplicate moon", message)
-        self.assertIn("#2: Auga V - 2: OK", message)
-        self.assertIn("#3: Auga V - Moon 1: FAILED - duplicate moon", message)
+        self.assertIn(
+            "#1: Auga V - Moon 1: FAILED - Type not found (ESI error 404)",
+            mock_notify.call_args.kwargs["message"],
+        )
+        self.assertFalse(Moon.objects.exists())
+
+    def test_should_report_reason_when_processing_failed(self):
+        error_data = SimpleNamespace(error="Bad gateway")
+        cases = [
+            (
+                HTTPServerError(status_code=502, headers={}, data=error_data),
+                "Bad gateway (ESI error 502)",
+                False,
+            ),
+            (
+                HTTPServerError(status_code=502, headers={}, data=None),
+                "ESI error 502",
+                False,
+            ),
+            (
+                HTTPClientError(status_code=420, headers={}, data="x"),
+                "ESI error 420",
+                False,
+            ),
+            (ValueError("technical details"), "ValueError", True),
+        ]
+        user = UserMainMemberFactory()
+        text = "Auga V - Moon 1\n\tCinnabar\t0.19\t45506\t30002542\t40161707\t40161708"
+        for exception, reason, has_traceback in cases:
+            with (
+                self.subTest(reason),
+                patch(MANAGERS_PATH + ".notify", spec=True) as mock_notify,
+                patch(
+                    MANAGERS_PATH + ".EveMoon.objects.get_or_create_esi",
+                    side_effect=exception,
+                ),
+                self.assertLogs("extensions." + MANAGERS_PATH, "WARNING") as logs,
+            ):
+                # when
+                result = Moon.objects.update_moons_from_survey(text, user)
+
+                # then
+                self.assertFalse(result)
+                message = mock_notify.call_args.kwargs["message"]
+                self.assertEqual(
+                    message.splitlines()[-1], f"#1: Auga V - Moon 1: FAILED - {reason}"
+                )
+                self.assertEqual(bool(logs.records[0].exc_info), has_traceback)
 
     @patch(MANAGERS_PATH + ".notify", new=lambda *args, **kwargs: None)
     def test_should_process_last_moon_when_input_ends_with_newline(self):

@@ -5,7 +5,6 @@ from enum import Enum
 from django_datatables_view.base_datatable_view import BaseDatatableView
 from typing_extensions import override
 
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.models import User
@@ -13,20 +12,19 @@ from django.db import models
 from django.db.models import Case, F, OuterRef, Q, QuerySet, Subquery, Value, When
 from django.db.models.functions import Concat
 from django.http import Http404, HttpRequest, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, render
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from allianceauth.eveonline.evelinks import dotlan
 from app_utils.views import link_html
 
-from moonmining import helpers, tasks
+from moonmining import helpers
 from moonmining.app_settings import (
     MOONMINING_REPROCESSING_YIELD,
     MOONMINING_USE_REPROCESS_PRICING,
     MOONMINING_VOLUME_PER_MONTH,
 )
-from moonmining.forms import MoonScanForm
 from moonmining.helpers import user_perms_lookup
 from moonmining.models import Extraction, Moon, MoonProduct
 from moonmining.views._helpers import moon_details_button_html
@@ -418,23 +416,3 @@ def moon_details(request, moon_pk: int):
         context["content_file"] = "moonmining/partials/moon_details.html"
         return render(request, "moonmining/_generic_modal_page.html", context)
     return render(request, "moonmining/modals/moon_details.html", context)
-
-
-@permission_required(["moonmining.basic_access", "moonmining.upload_moon_scan"])
-@login_required()
-def upload_survey(request):
-    """Render upload survey page."""
-    form = MoonScanForm(request.POST if request.method == "POST" else None)
-    if form.is_valid():
-        text = request.POST["scan"]
-        tasks.process_survey_input.delay(text, request.user.pk)
-        messages.success(
-            request,
-            _(
-                "Your scan has been submitted for processing. "
-                "You will receive a notification once processing is complete."
-            ),
-        )
-        return redirect("moonmining:upload_survey")
-    context = {"page_title": _("Upload Moon Surveys"), "form": form}
-    return render(request, "moonmining/upload_survey.html", context=context)

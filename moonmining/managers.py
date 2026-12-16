@@ -1,7 +1,6 @@
 """Managers."""
 
-from collections import Counter, namedtuple
-from typing import Any
+from typing import TYPE_CHECKING, NamedTuple
 
 from typing_extensions import override
 
@@ -12,6 +11,7 @@ from django.db.models import ExpressionWrapper, F, FloatField, IntegerField, Sum
 from django.db.models.functions import Coalesce
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
+from esi.exceptions import HTTPClientError, HTTPServerError
 from eveuniverse.managers import EveTypeManager
 from eveuniverse.models import EveMoon
 
@@ -27,13 +27,26 @@ from moonmining.core import surveys
 from moonmining.core.extractions import CalculatedExtraction
 from moonmining.helpers import eve_entity_get_or_create_esi_safe
 
+if TYPE_CHECKING:
+    from moonmining.models import Extraction, Moon
+
 MAX_THREAD_WORKERS = 20
 BULK_BATCH_SIZE = 500
 logger = get_extension_logger(__name__)
 
-SurveyProcessResult = namedtuple(
-    "SurveyProcessResult", ["moon_name", "success", "error_name"]
-)
+
+class ProcessedSurvey(NamedTuple):
+    """Processed result of a survey for a moon."""
+
+    moon_name: str
+    success: bool
+    reason: str
+
+
+def _esi_failure_reason(ex: HTTPClientError | HTTPServerError) -> str:
+    status = f"ESI error {ex.status_code}"
+    text = getattr(ex.data, "error", None)
+    return f"{text} ({status})" if text else status
 
 
 class EveOreTypeManger(EveTypeManager):
@@ -126,44 +139,42 @@ class MoonManagerBase(models.Manager):
             text: raw text input from user containing moon survey data
             user: (optional) user who submitted the data
         """
-        parsed_surveys, error_name = surveys.parse(text)
-        if parsed_surveys:
-            process_results, success = self._process_surveys(parsed_surveys, user)
-        else:
-            process_results = None
-            success = False
+        try:
+            parsed_surveys = surveys.parse(text)
+        except surveys.SurveyError as ex:
+            # Should not happen, because the form rejects invalid surveys.
+            logger.error("Survey from user %s is invalid: %s", user, ex)
+            if user:
+                notify(
+                    user=user,
+                    title=_("Moon survey rejected: Invalid input"),
+                    message=str(ex),
+                    level="danger",
+                )
+            return False
 
+        process_results, success = self._process_surveys(parsed_surveys, user)
         if user:
             success = self._send_survey_process_report_to_user(
-                process_results, error_name, user, success
+                process_results, user, success
             )
         return success
 
     def _process_surveys(
-        self, surveys: list, user: User | None
-    ) -> tuple[list[SurveyProcessResult], bool]:
-        from moonmining.models import Moon
-
+        self, parsed_surveys: list[surveys.ParsedSurvey], user: User | None
+    ) -> tuple[list[ProcessedSurvey], bool]:
         overall_success = True
         process_results = []
-        moon_name_counts = Counter(survey[0][0] for survey in surveys)
-        for survey in surveys:
-            moon_name = survey[0][0]
-            if moon_name_counts[moon_name] > 1:
-                overall_success = False
-                process_results.append(
-                    SurveyProcessResult(
-                        moon_name=moon_name, success=False, error_name="duplicate moon"
-                    )
-                )
-                continue
-
+        for survey in parsed_surveys:
             try:
-                moon: Moon = self._get_or_create_from_survey(survey)
-                moon_products = self._extract_moon_products(survey, moon)
-                moon.update_products(moon_products, updated_by=user)
+                moon = self._update_or_create_from_survey(survey, user)
                 logger.info("Added moon survey for %s", moon.name)
 
+            except (HTTPClientError, HTTPServerError) as ex:
+                # No traceback, because this is not a bug, e.g. an invalid moon ID.
+                reason = _esi_failure_reason(ex)
+                logger.warning("Survey for %s failed: %s", survey[0][0], reason)
+                overall_success = success = False
             except Exception as ex:
                 # FIXME: Reduce broad exception
                 logger.warning(
@@ -171,64 +182,57 @@ class MoonManagerBase(models.Manager):
                     survey,
                     exc_info=True,
                 )
-                error_name = type(ex).__name__
+                reason = type(ex).__name__
                 overall_success = success = False
-                moon = None
             else:
                 success = True
-                error_name = None
+                reason = ""
 
             process_results.append(
-                SurveyProcessResult(
-                    moon_name=moon.name if moon else "",
+                ProcessedSurvey(
+                    moon_name=survey[0][0],
                     success=success,
-                    error_name=error_name,
+                    reason=reason,
                 )
             )
         return process_results, overall_success
 
-    def _extract_moon_products(self, survey, moon):
+    def _update_or_create_from_survey(
+        self, survey: surveys.ParsedSurvey, user: User | None
+    ) -> "Moon":
         from moonmining.models import EveOreType, MoonProduct
 
-        moon_products = []
-        survey = survey[1:]
-        for row in survey:
-            # Trim off the empty index at the front
-            product_data = row[1:]
-            ore_type = EveOreType.objects.get_or_create_esi(id=product_data[2])[0]
-            moon_products.append(
-                MoonProduct(moon=moon, amount=product_data[1], ore_type=ore_type)
-            )
+        product_rows = survey[1:]
+        eve_moon = EveMoon.objects.get_or_create_esi(id=product_rows[0][6])[0]
+        ore_types = [
+            EveOreType.objects.get_or_create_esi(id=row[3])[0] for row in product_rows
+        ]
 
-        return moon_products
-
-    def _get_or_create_from_survey(self, survey):
-        moon_id = survey[1][6]
-        eve_moon = EveMoon.objects.get_or_create_esi(id=moon_id)[0]
+        # Create our own moon only after all ESI lookups have worked,
+        # else it would remain in the moon list without ores.
         moon = self.get_or_create(eve_moon=eve_moon)[0]
+        moon_products = [
+            MoonProduct(moon=moon, amount=row[2], ore_type=ore_type)
+            for row, ore_type in zip(product_rows, ore_types, strict=True)
+        ]
+        moon.update_products(moon_products, updated_by=user)
         return moon
 
     @staticmethod
     def _send_survey_process_report_to_user(
-        process_results: list[SurveyProcessResult] | None,
-        error_name: str,
+        process_results: list[ProcessedSurvey],
         user: User,
         success: bool,
     ) -> bool:
         message = "We have completed processing your moon survey input:\n\n"
-        if process_results:
-            for num, process_result in enumerate(process_results):
-                moon_name = process_result.moon_name
-                if process_result.success:
-                    status = "OK"
-                    error_name = ""
-                else:
-                    status = "FAILED"
-                    success = False
-                    error_name = f"- {process_result.error_name}"
-                message += f"#{num + 1}: {moon_name}: {status} {error_name}\n"
-        else:
-            message += "\nProcessing failed"
+        for num, process_result in enumerate(process_results):
+            moon_name = process_result.moon_name
+            if process_result.success:
+                status = "OK"
+            else:
+                status = f"FAILED - {process_result.reason}"
+                success = False
+            message += f"#{num + 1}: {moon_name}: {status}\n"
 
         title_detail = "OK" if success else "FAILED"
         notify(
@@ -323,7 +327,9 @@ class ExtractionManagerBase(models.Manager):
             updated = True
         return updated
 
-    def _find_matching_extraction(self, calculated: CalculatedExtraction) -> Any:
+    def _find_matching_extraction(
+        self, calculated: CalculatedExtraction
+    ) -> "Extraction":
         if calculated.chunk_arrival_at:
             return self.get(
                 refinery_id=calculated.refinery_id,
@@ -341,7 +347,9 @@ class ExtractionManagerBase(models.Manager):
         )
         raise self.model.DoesNotExist
 
-    def _calc_update_need_and_status_change(self, calculated, extraction):
+    def _calc_update_need_and_status_change(
+        self, calculated: CalculatedExtraction, extraction: "Extraction"
+    ) -> tuple[bool, bool]:
         needs_update = False
         if calculated.canceled_at and not extraction.canceled_at:
             extraction.canceled_at = calculated.canceled_at

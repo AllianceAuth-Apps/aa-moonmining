@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from moonmining.views import extractions, general, moons, reports
+from moonmining.views import extractions, general, moons, reports, surveys
 
 app_name = "moonmining"
 
@@ -30,7 +30,6 @@ urlpatterns = [
     ),
     # moons
     path("moons", moons.moons, name="moons"),
-    path("upload_survey", moons.upload_survey, name="upload_survey"),
     path(
         "moons_data/<str:category>",
         moons.MoonListJson.as_view(),
@@ -64,4 +63,6 @@ urlpatterns = [
         reports.report_ore_prices_data,
         name="report_ore_prices_data",
     ),
+    # surveys
+    path("upload_surveys", surveys.upload_surveys, name="upload_surveys"),
 ]
