@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.http import HttpRequest
 from django.shortcuts import redirect, render
-from django.utils.translation import gettext_lazy as __
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import cache_page
 from esi.decorators import token_required
 from esi.models import Token
@@ -66,7 +66,7 @@ def add_owner(request: HttpRequest, token: Token):
         )
         corporation.save()
 
-    owner, _ = Owner.objects.update_or_create(
+    owner, _created = Owner.objects.update_or_create(
         corporation=corporation,
         defaults={"character_ownership": character_ownership},
     )
@@ -74,7 +74,7 @@ def add_owner(request: HttpRequest, token: Token):
     messages.success(request, f"Update of refineries started for {owner}.")
     if MOONMINING_ADMIN_NOTIFICATIONS_ENABLED:
         notify_admins(
-            message=__("%(corporation)s was added as new owner by %(user)s.")
+            message=_("%(corporation)s was added as new owner by %(user)s.")
             % {"corporation": owner, "user": request.user},
             title=f"{__title__}: Owner added: {owner}",
         )

@@ -10,7 +10,7 @@
 
     <div class="col-md-6">
         <dl>
-            <dt>Chunk arrival:</dt>
+            <dt>{% translate 'Chunk arrival:' %}</dt>
             <dd>
                 {% if extraction.status == extraction.Status.CANCELED %}<s>{% endif %}
                 <span title="{{ extraction.chunk_arrival_at|naturaltime }}">

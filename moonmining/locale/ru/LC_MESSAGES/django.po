@@ -8,11 +8,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-04-24 17:42+0200\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"POT-Creation-Date: 2026-12-18 20:38+0100\n"
+"PO-Revision-Date: 2023-04-24 15:36+0000\n"
+"Language-Team: Russian (https://app.transifex.com/kalkoken-apps/teams/107978/"
+"ru/)\n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -20,461 +20,550 @@ msgstr ""
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
 
-#: admin.py:79
-msgid "Update calculated properties for selected extractions."
+#: admin.py:94
+msgid "Update calculated properties for selected extractions"
 msgstr ""
 
-#: admin.py:88
+#: admin.py:104
 #, python-format
 msgid "Started updating calculated properties for %d extractions."
 msgstr ""
 
-#: admin.py:142
+#: admin.py:170
 msgid "Yes"
 msgstr ""
 
-#: admin.py:143
+#: admin.py:171
 msgid "No"
 msgstr ""
 
-#: admin.py:257
-msgid "Update calculated properties for selected moons."
+#: admin.py:297
+msgid "Update calculated properties for selected moons"
 msgstr ""
 
-#: admin.py:264
+#: admin.py:305
 #, python-format
 msgid "Started updating calculated properties for %d moons."
 msgstr ""
 
-#: admin.py:268
-msgid "Update products from latest extraction for selected moons."
+#: admin.py:309
+msgid "Update products from latest extraction for selected moons"
 msgstr ""
 
-#: admin.py:277
+#: admin.py:319
 #, python-format
 msgid "Started updating products from latest extractions for %d moons."
 msgstr ""
 
-#: admin.py:324
+#: admin.py:372
 msgid "Update selected owners from ESI"
 msgstr ""
 
-#: admin.py:328
+#: admin.py:377
 #, python-format
 msgid "Started updating owner %s."
 msgstr ""
 
-#: admin.py:376
+#: admin.py:433
 msgid "Update mining ledger for selected refineries from ESI"
 msgstr ""
 
-#: admin.py:381
+#: admin.py:439
 #, python-format
 msgid "Started updating mining ledger %s."
 msgstr ""
 
-#: managers.py:244
+#: core/surveys.py:57
+msgid "No moon survey found. Please paste the complete survey results."
+msgstr ""
+
+#: core/surveys.py:62
+msgid "Ore rows found before the first moon name"
+msgstr ""
+
+#: core/surveys.py:78
+msgid ""
+"More than one header row found. Please paste the results of one survey at a "
+"time."
+msgstr ""
+
+#: core/surveys.py:85
+#, python-format
+msgid "%(moon)s: included more than once"
+msgstr ""
+
+#: core/surveys.py:90
+#, python-format
+msgid "%(moon)s: no ores found"
+msgstr ""
+
+#: core/surveys.py:96
+#, python-format
+msgid "%(moon)s: invalid row for %(ore)s"
+msgstr ""
+
+#: core/surveys.py:102
+#, python-format
+msgid "%(moon)s: %(ore)s included more than once"
+msgstr ""
+
+#: core/surveys.py:109
+#, python-format
+msgid "%(moon)s: rows have different moon IDs"
+msgstr ""
+
+#: managers.py:166
+msgid "Moon survey rejected: Invalid input"
+msgstr ""
+
+#: managers.py:256
 #, python-format
 msgid "Moon survey input processing results: %s"
 msgstr ""
 
-#: models.py:93
-msgid "R 4"
-msgstr ""
-
-#: models.py:94
-msgid "R 8"
-msgstr ""
-
-#: models.py:95
-msgid "R16"
-msgstr ""
-
-#: models.py:96
-msgid "R32"
-msgstr ""
-
-#: models.py:97
-msgid "R64"
-msgstr ""
-
-#: models.py:139 models.py:281
+#: models/extractions.py:31 models/extractions.py:79
 msgid "undefined"
 msgstr ""
 
-#: models.py:140
+#: models/extractions.py:32
 msgid "regular"
 msgstr ""
 
-#: models.py:141
+#: models/extractions.py:33
 msgid "improved"
 msgstr ""
 
-#: models.py:142
+#: models/extractions.py:34
 msgid "excellent"
 msgstr ""
 
-#: models.py:185
-msgid "ore type"
-msgstr ""
-
-#: models.py:186
-msgid "ore types"
-msgstr ""
-
-#: models.py:249
-msgid "Undefined"
-msgstr ""
-
-#: models.py:250
-msgid "Eve client"
-msgstr ""
-
-#: models.py:251
-msgid "Reprocessed materials"
-msgstr ""
-
-#: models.py:259
-msgid "Price used by all price calculations with this type"
-msgstr ""
-
-#: models.py:266
-msgid "ore type extra"
-msgstr ""
-
-#: models.py:267
-msgid "ore type extras"
-msgstr ""
-
-#: models.py:277
+#: models/extractions.py:75
 msgid "started"
 msgstr ""
 
-#: models.py:278
+#: models/extractions.py:76
 msgid "canceled"
 msgstr ""
 
-#: models.py:279
+#: models/extractions.py:77
 msgid "ready"
 msgstr ""
 
-#: models.py:280
+#: models/extractions.py:78
 msgid "completed"
 msgstr ""
 
-#: models.py:337
+#: models/extractions.py:139
 msgid "When this extraction was started"
 msgstr ""
 
-#: models.py:341
+#: models/extractions.py:143
 msgid "When this extraction will be automatically fractured"
 msgstr ""
 
-#: models.py:344
+#: models/extractions.py:146
 msgid "When this extraction was canceled"
 msgstr ""
 
-#: models.py:352
+#: models/extractions.py:154
 msgid "Eve character who canceled this extraction"
 msgstr ""
 
-#: models.py:355
+#: models/extractions.py:157
 msgid "When this extraction is ready to be fractured"
 msgstr ""
 
-#: models.py:358
+#: models/extractions.py:160
 msgid "When this extraction was fractured"
 msgstr ""
 
-#: models.py:366
+#: models/extractions.py:168
 msgid "Eve character who fractured this extraction (if any)"
 msgstr ""
 
-#: models.py:371
+#: models/extractions.py:173
 msgid "Whether this is a jackpot extraction (calculated)"
 msgstr ""
 
-#: models.py:379
+#: models/extractions.py:181
 msgid "Eve character who started this extraction"
 msgstr ""
 
-#: models.py:388
+#: models/extractions.py:190
 msgid "Estimated value of this extraction (calculated)"
 msgstr ""
 
-#: models.py:399
+#: models/extractions.py:201
 msgid "extraction"
 msgstr ""
 
-#: models.py:400
+#: models/extractions.py:202
 msgid "extractions"
 msgstr ""
 
-#: models.py:550
+#: models/extractions.py:339
+msgid "R 4"
+msgstr ""
+
+#: models/extractions.py:340
+msgid "R 8"
+msgstr ""
+
+#: models/extractions.py:341
+msgid "R16"
+msgstr ""
+
+#: models/extractions.py:342
+msgid "R32"
+msgstr ""
+
+#: models/extractions.py:343
+msgid "R64"
+msgstr ""
+
+#: models/extractions.py:391
+msgid "ore type"
+msgstr ""
+
+#: models/extractions.py:392
+msgid "ore types"
+msgstr ""
+
+#: models/extractions.py:473
 msgid "extraction product"
 msgstr ""
 
-#: models.py:551
+#: models/extractions.py:474
 msgid "extractions products"
 msgstr ""
 
-#: models.py:561
+#: models/extractions.py:486
+msgid "Undefined"
+msgstr ""
+
+#: models/extractions.py:487
+msgid "Eve client"
+msgstr ""
+
+#: models/extractions.py:488
+msgid "Reprocessed materials"
+msgstr ""
+
+#: models/extractions.py:496
+msgid "Price used by all price calculations with this type"
+msgstr ""
+
+#: models/extractions.py:503
+msgid "ore type extra"
+msgstr ""
+
+#: models/extractions.py:504
+msgid "ore type extras"
+msgstr ""
+
+#: models/moons.py:32
 msgid "dark blue"
 msgstr ""
 
-#: models.py:562
+#: models/moons.py:33
 msgid "green"
 msgstr ""
 
-#: models.py:563
+#: models/moons.py:34
 msgid "grey"
 msgstr ""
 
-#: models.py:564
+#: models/moons.py:35
 msgid "light blue"
 msgstr ""
 
-#: models.py:565
+#: models/moons.py:36
 msgid "orange"
 msgstr ""
 
-#: models.py:566
+#: models/moons.py:37
 msgid "red"
 msgstr ""
 
-#: models.py:587
+#: models/moons.py:59
 msgid "label"
 msgstr ""
 
-#: models.py:588
+#: models/moons.py:60
 msgid "labels"
 msgstr ""
 
-#: models.py:623
-msgid "Refinery this mining activity was observed at"
-msgstr ""
-
-#: models.py:625
-msgid "last_updated in ESI"
-msgstr ""
-
-#: models.py:630
-msgid "character that did the mining"
-msgstr ""
-
-#: models.py:640
-msgid "corporation of the character at time data was recorded"
-msgstr ""
-
-#: models.py:660
-msgid "ledger record"
-msgstr ""
-
-#: models.py:661
-msgid "ledger records"
-msgstr ""
-
-#: models.py:679
+#: models/moons.py:87
 msgid "Time the last moon survey was uploaded"
 msgstr ""
 
-#: models.py:686
+#: models/moons.py:94
 msgid "User who uploaded the last moon survey"
 msgstr ""
 
-#: models.py:696
+#: models/moons.py:104
 msgid "Calculated value estimate"
 msgstr ""
 
-#: models.py:702
+#: models/moons.py:110
 msgid "moon"
 msgstr ""
 
-#: models.py:703
+#: models/moons.py:111
 msgid "moons"
 msgstr ""
 
-#: models.py:855
+#: models/moons.py:272
 msgid "moon product"
 msgstr ""
 
-#: models.py:856
+#: models/moons.py:273
 msgid "moons products"
 msgstr ""
 
-#: models.py:872
+#: models/notifications.py:61
 msgid "Corporation that received this notification"
 msgstr ""
 
-#: models.py:879
+#: models/notifications.py:68
 msgid "Date when this notification was first received from ESI"
 msgstr ""
 
-#: models.py:887
+#: models/notifications.py:76
 msgid "type of this notification as reported by ESI"
 msgstr ""
 
-#: models.py:892
+#: models/notifications.py:81
 msgid "True when this notification has read in the eve client"
 msgstr ""
 
-#: models.py:895
+#: models/notifications.py:84
 msgid "Date when this notification has last been updated from ESI"
 msgstr ""
 
-#: models.py:908
+#: models/notifications.py:97
 msgid "notification"
 msgstr ""
 
-#: models.py:909
+#: models/notifications.py:98
 msgid "notifications"
 msgstr ""
 
-#: models.py:989
+#: models/owners.py:51
+msgid "Refinery this mining activity was observed at"
+msgstr ""
+
+#: models/owners.py:53
+msgid "last_updated in ESI"
+msgstr ""
+
+#: models/owners.py:58
+msgid "character that did the mining"
+msgstr ""
+
+#: models/owners.py:68
+msgid "corporation of the character at time data was recorded"
+msgstr ""
+
+#: models/owners.py:88
+msgid "ledger record"
+msgstr ""
+
+#: models/owners.py:89
+msgid "ledger records"
+msgstr ""
+
+#: models/owners.py:111
 msgid "Character used to sync this corporation from ESI"
 msgstr ""
 
-#: models.py:994
+#: models/owners.py:116
 msgid "Disabled corporations are excluded from the update process"
 msgstr ""
 
-#: models.py:997
+#: models/owners.py:119
 msgid "Time of last successful update"
 msgstr ""
 
-#: models.py:1000
+#: models/owners.py:122
 msgid "True if the last update was successful"
 msgstr ""
 
-#: models.py:1004
+#: models/owners.py:126
 msgid "owner"
 msgstr ""
 
-#: models.py:1005
+#: models/owners.py:127
 msgid "owners"
 msgstr ""
 
-#: models.py:1384
+#: models/owners.py:433
 msgid "The moon this refinery is anchored at (if any)"
 msgstr ""
 
-#: models.py:1391
+#: models/owners.py:440
 msgid "Corporation that owns this refinery"
 msgstr ""
 
-#: models.py:1394
+#: models/owners.py:443
 msgid "last successful update of mining ledger"
 msgstr ""
 
-#: models.py:1399
+#: models/owners.py:448
 msgid "True if the last update of the mining ledger was successful"
 msgstr ""
 
-#: models.py:1405
+#: models/owners.py:452
 msgid "refinery"
 msgstr ""
 
-#: models.py:1406
+#: models/owners.py:453
 msgid "refineries"
 msgstr ""
 
-#: templates/moonmining/base.html:5 templates/moonmining/partials/menu.html:15
+#: templates/moonmining/base.html:6 templates/moonmining/base.html:8
 msgid "Moon Mining"
 msgstr ""
 
-#: templates/moonmining/extractions.html:21
+#: templates/moonmining/base.html:14 views/extractions.py:54
+msgid "Extractions"
+msgstr ""
+
+#: templates/moonmining/base.html:20 views/extractions.py:220
+msgid "Extraction Details"
+msgstr ""
+
+#: templates/moonmining/base.html:25 views/extractions.py:282
+msgid "Mining Ledger"
+msgstr ""
+
+#: templates/moonmining/base.html:29 views/moons.py:392
+msgid "Moons"
+msgstr ""
+
+#: templates/moonmining/base.html:33 views/moons.py:411
+msgid "Moon Details"
+msgstr ""
+
+#: templates/moonmining/base.html:38 views/reports.py:54
+msgid "Reports"
+msgstr ""
+
+#: templates/moonmining/base.html:43 templates/moonmining/base.html:52
+#: views/surveys.py:33
+msgid "Upload Surveys"
+msgstr ""
+
+#: templates/moonmining/extractions.html:20
+msgid "No corporations added yet"
+msgstr ""
+
+#: templates/moonmining/extractions.html:24
+msgid "Add new corporation or update existing"
+msgstr ""
+
+#: templates/moonmining/extractions.html:25
+msgid "Add Corporation"
+msgstr ""
+
+#: templates/moonmining/extractions.html:39
 msgid "All times displayed are EVE/UTC"
 msgstr ""
 
-#: templates/moonmining/extractions.html:22
+#: templates/moonmining/extractions.html:40
 #, python-format
 msgid ""
 "Extractions will be shown on the upcoming tab until %(stale_hours)s hours "
 "after their ready time."
 msgstr ""
 
-#: templates/moonmining/extractions.html:91 templates/moonmining/moons.html:107
+#: templates/moonmining/extractions.html:110 templates/moonmining/moons.html:58
 msgid "Alliance"
 msgstr ""
 
-#: templates/moonmining/extractions.html:95 templates/moonmining/moons.html:112
+#: templates/moonmining/extractions.html:114 templates/moonmining/moons.html:63
 #: templates/moonmining/partials/extraction_ledger_characters.html:13
 #: templates/moonmining/partials/extraction_ledger_ledger.html:14
-#: templates/moonmining/partials/moons_tab.html:21
+#: templates/moonmining/partials/moons_tab.html:17
 #: templates/moonmining/partials/reports_user_mining_tab.html:13
 #: templates/moonmining/partials/reports_user_uploaded_tab.html:11
-#: templates/moonmining/reports.html:150 templates/moonmining/reports.html:197
+#: templates/moonmining/reports.html:147 templates/moonmining/reports.html:194
 msgid "Corporation"
 msgstr ""
 
-#: templates/moonmining/extractions.html:99 templates/moonmining/moons.html:117
-#: templates/moonmining/partials/moons_tab.html:20
+#: templates/moonmining/extractions.html:118 templates/moonmining/moons.html:68
+#: templates/moonmining/partials/moons_tab.html:16
 #: templates/moonmining/partials/reports_owned_value_tab.html:12
 msgid "Region"
 msgstr ""
 
-#: templates/moonmining/extractions.html:103
-#: templates/moonmining/moons.html:122
-#: templates/moonmining/partials/moons_tab.html:20
+#: templates/moonmining/extractions.html:122 templates/moonmining/moons.html:73
+#: templates/moonmining/partials/moons_tab.html:16
 msgid "Constellation"
 msgstr ""
 
-#: templates/moonmining/extractions.html:107
-#: templates/moonmining/moons.html:132
+#: templates/moonmining/extractions.html:126 templates/moonmining/moons.html:83
 #: templates/moonmining/partials/extraction_details_products.html:12
 #: templates/moonmining/partials/reports_ore_prices_tab.html:13
 #: templates/moonmining/partials/reports_owned_value_tab.html:13
-#: templates/moonmining/reports.html:250
+#: templates/moonmining/reports.html:247
 msgid "Rarity"
 msgstr ""
 
-#: templates/moonmining/extractions.html:111
-#: templates/moonmining/partials/moons_tab.html:18 views.py:685
+#: templates/moonmining/extractions.html:130
+#: templates/moonmining/partials/moons_tab.html:14
 msgid "Moon"
 msgstr ""
 
-#: templates/moonmining/extractions.html:115
+#: templates/moonmining/extractions.html:134
 msgid "Status"
 msgstr ""
 
-#: templates/moonmining/modals/content_base.html:23
+#: templates/moonmining/modals/base.html:4
+#: templates/moonmining/modals/loader_body.html:6
+#: templates/moonmining/partials/moons_tab.html:6
+msgid "Loading..."
+msgstr ""
+
+#: templates/moonmining/modals/content_base.html:21
 msgid "Open in new tab"
 msgstr ""
 
-#: templates/moonmining/modals/content_base.html:28
+#: templates/moonmining/modals/content_base.html:26
 msgid "Close"
 msgstr ""
 
-#: templates/moonmining/moons.html:9 views.py:731
-msgid "Upload Moon Surveys"
-msgstr ""
-
-#: templates/moonmining/moons.html:18
+#: templates/moonmining/moons.html:10
 msgid "Owned Moons"
 msgstr ""
 
-#: templates/moonmining/moons.html:23
+#: templates/moonmining/moons.html:15
 msgid "All Moons"
 msgstr ""
 
-#: templates/moonmining/moons.html:28
+#: templates/moonmining/moons.html:20
 msgid "My Uploaded Moons"
 msgstr ""
 
-#: templates/moonmining/moons.html:127
-#: templates/moonmining/partials/moons_tab.html:19
+#: templates/moonmining/moons.html:78
+#: templates/moonmining/partials/moons_tab.html:15
 msgid "System"
 msgstr ""
 
-#: templates/moonmining/moons.html:137
+#: templates/moonmining/moons.html:88
 msgid "Label"
 msgstr ""
 
-#: templates/moonmining/moons.html:142
-msgid "Refinery?"
+#: templates/moonmining/moons.html:93
+msgid "Owned?"
 msgstr ""
 
-#: templates/moonmining/moons.html:147
+#: templates/moonmining/moons.html:98
+#: templates/moonmining/partials/extraction_details_products.html:11
+msgid "Ore Type"
+msgstr ""
+
+#: templates/moonmining/moons.html:105
 msgid "Extraction?"
 msgstr ""
 
@@ -491,6 +580,7 @@ msgid "Canceled:"
 msgstr ""
 
 #: templates/moonmining/partials/extraction_details_head.html:32
+#: templates/moonmining/partials/extraction_ledger_head.html:13
 msgid "Chunk arrival:"
 msgstr ""
 
@@ -508,7 +598,7 @@ msgid "%(duration_days)s days"
 msgstr ""
 
 #: templates/moonmining/partials/extraction_details_head_base.html:6
-#: templates/moonmining/partials/moon_details_moon.html:33
+#: templates/moonmining/partials/moon_details_moon.html:16
 msgid "Refinery:"
 msgstr ""
 
@@ -521,17 +611,13 @@ msgid "Moon:"
 msgstr ""
 
 #: templates/moonmining/partials/extraction_details_head_base.html:15
-#: templates/moonmining/partials/moon_details_moon.html:15
+#: templates/moonmining/partials/moon_details_moon.html:8
 msgid "Location:"
 msgstr ""
 
 #: templates/moonmining/partials/extraction_details_head_base.html:20
-#: templates/moonmining/partials/moon_details_moon.html:24
+#: templates/moonmining/partials/moon_details_moon.html:13
 msgid "Labels:"
-msgstr ""
-
-#: templates/moonmining/partials/extraction_details_products.html:11
-msgid "Ore Type"
 msgstr ""
 
 #: templates/moonmining/partials/extraction_details_products.html:13
@@ -555,7 +641,10 @@ msgstr ""
 #: templates/moonmining/partials/extraction_ledger_characters.html:39
 #: templates/moonmining/partials/extraction_ledger_ledger.html:47
 #: templates/moonmining/partials/extractions_tab.html:19
-#: templates/moonmining/partials/reports_owned_value_tab.html:17 views.py:854
+#: templates/moonmining/partials/reports_owned_value_tab.html:17
+#: templates/moonmining/partials/reports_user_mining_tab.html:26
+#: templates/moonmining/partials/reports_user_uploaded_tab.html:17
+#: views/reports.py:144
 msgid "Total"
 msgstr ""
 
@@ -565,11 +654,11 @@ msgstr ""
 msgid "No data."
 msgstr ""
 
-#: templates/moonmining/partials/extraction_ledger.html:7
+#: templates/moonmining/partials/extraction_ledger.html:8
 msgid "Ledger"
 msgstr ""
 
-#: templates/moonmining/partials/extraction_ledger.html:10
+#: templates/moonmining/partials/extraction_ledger.html:13
 msgid "Totals by character"
 msgstr ""
 
@@ -644,7 +733,7 @@ msgid "Chunk arrival"
 msgstr ""
 
 #: templates/moonmining/partials/extractions_tab.html:10
-#: templates/moonmining/partials/moons_tab.html:21
+#: templates/moonmining/partials/moons_tab.html:17
 msgid "Refinery"
 msgstr ""
 
@@ -653,7 +742,7 @@ msgid "Location"
 msgstr ""
 
 #: templates/moonmining/partials/extractions_tab.html:12
-#: templates/moonmining/partials/moons_tab.html:22
+#: templates/moonmining/partials/moons_tab.html:18
 msgid "Labels"
 msgstr ""
 
@@ -662,7 +751,7 @@ msgid "Volume (m3)"
 msgstr ""
 
 #: templates/moonmining/partials/extractions_tab.html:14
-#: templates/moonmining/partials/moons_tab.html:23
+#: templates/moonmining/partials/moons_tab.html:19
 #: templates/moonmining/partials/reports_owned_value_tab.html:14
 #: templates/moonmining/partials/reports_user_mining_tab.html:16
 #: templates/moonmining/partials/reports_user_mining_tab.html:18
@@ -675,68 +764,40 @@ msgstr ""
 msgid "Est. Mined"
 msgstr ""
 
-#: templates/moonmining/partials/menu.html:10
-msgid "Toggle navigation"
-msgstr ""
-
-#: templates/moonmining/partials/menu.html:23 views.py:138
-msgid "Extractions"
-msgstr ""
-
-#: templates/moonmining/partials/menu.html:29
-msgid "Extraction Details"
-msgstr ""
-
-#: templates/moonmining/partials/menu.html:33 views.py:357
-msgid "Moons"
-msgstr ""
-
-#: templates/moonmining/partials/menu.html:37
-msgid "Moon Details"
-msgstr ""
-
-#: templates/moonmining/partials/menu.html:42 views.py:784
-msgid "Reports"
-msgstr ""
-
-#: templates/moonmining/partials/menu.html:51
-msgid "Add Corporation"
-msgstr ""
-
-#: templates/moonmining/partials/moon_details_moon.html:6
+#: templates/moonmining/partials/moon_details_moon.html:5
 msgid "Name:"
 msgstr ""
 
-#: templates/moonmining/partials/moon_details_moon.html:46
+#: templates/moonmining/partials/moon_details_moon.html:25
 msgid "Corporation:"
 msgstr ""
 
-#: templates/moonmining/partials/moon_details_moon.html:55
+#: templates/moonmining/partials/moon_details_moon.html:28
 msgid "Est. Value:"
 msgstr ""
 
-#: templates/moonmining/partials/moon_details_products.html:7
-msgid "There is no survey for this moon in the database."
-msgstr ""
-
-#: templates/moonmining/partials/moon_details_products.html:22
+#: templates/moonmining/partials/moon_details_products.html:16
 msgid "ISK per unit"
 msgstr ""
 
-#: templates/moonmining/partials/moon_details_products.html:54
+#: templates/moonmining/partials/moon_details_products.html:34
+msgid "There is no survey for this moon in the database."
+msgstr ""
+
+#: templates/moonmining/partials/moon_details_products.html:40
 msgid "Last updated at"
 msgstr ""
 
-#: templates/moonmining/partials/moon_details_products.html:55
+#: templates/moonmining/partials/moon_details_products.html:41
 msgid "App"
 msgstr ""
 
-#: templates/moonmining/partials/moon_details_products.html:56
+#: templates/moonmining/partials/moon_details_products.html:42
 #, python-format
 msgid "%(updated_at)s by %(updated_by)s"
 msgstr ""
 
-#: templates/moonmining/partials/moon_details_products.html:58
+#: templates/moonmining/partials/moon_details_products.html:44
 msgid "Not yet updated"
 msgstr ""
 
@@ -795,7 +856,7 @@ msgstr ""
 msgid "Rank of Grand Total"
 msgstr ""
 
-#: templates/moonmining/partials/reports_owned_value_tab.html:21
+#: templates/moonmining/partials/reports_owned_value_tab.html:22
 msgid "Grand total"
 msgstr ""
 
@@ -805,13 +866,8 @@ msgstr ""
 
 #: templates/moonmining/partials/reports_user_mining_tab.html:14
 #: templates/moonmining/partials/reports_user_uploaded_tab.html:12
-#: templates/moonmining/reports.html:154 templates/moonmining/reports.html:201
+#: templates/moonmining/reports.html:151 templates/moonmining/reports.html:198
 msgid "State"
-msgstr ""
-
-#: templates/moonmining/partials/reports_user_mining_tab.html:26
-#: templates/moonmining/partials/reports_user_uploaded_tab.html:17
-msgid "Grand Total"
 msgstr ""
 
 #: templates/moonmining/partials/reports_user_mining_tab.html:41
@@ -827,15 +883,6 @@ msgstr ""
 msgid "Count"
 msgstr ""
 
-#: templates/moonmining/partials/upload_survey.html:3
-msgid ""
-"Paste your moon scan results into the form below and click the submit button."
-msgstr ""
-
-#: templates/moonmining/partials/upload_survey.html:12
-msgid "Submit Moon Scans"
-msgstr ""
-
 #: templates/moonmining/partials/value_estimate_legend.html:4
 #, python-format
 msgid ""
@@ -844,38 +891,69 @@ msgid ""
 "%(volume_per_month)s million m3. All values are in billion ISK. "
 msgstr ""
 
-#: views.py:79
-msgid "Show details for this moon."
+#: templates/moonmining/reports.html:8
+msgid "Potential monthly income"
 msgstr ""
 
-#: views.py:99
+#: templates/moonmining/reports.html:11
+msgid "Member Mining"
+msgstr ""
+
+#: templates/moonmining/reports.html:14
+msgid "Member Uploads"
+msgstr ""
+
+#: templates/moonmining/reports.html:17
+msgid "Ore prices"
+msgstr ""
+
+#: templates/moonmining/upload_surveys.html:7
+msgid "Survey Results"
+msgstr ""
+
+#: templates/moonmining/upload_surveys.html:17
+msgid ""
+"Paste your moon survey results below, e.g. from the EVE client or Discord."
+msgstr ""
+
+#: templates/moonmining/upload_surveys.html:18
+msgid "You will receive a notification once they have been processed."
+msgstr ""
+
+#: templates/moonmining/upload_surveys.html:34
+msgid "Submit Surveys"
+msgstr ""
+
+#: views/_helpers.py:18
 msgid "Moon details"
 msgstr ""
 
-#: views.py:108
+#: views/extractions.py:78
+msgid "Mining ledger"
+msgstr ""
+
+#: views/extractions.py:89
 msgid "Extraction details"
 msgstr ""
 
-#: views.py:275
-msgid "Extraction"
-msgstr ""
-
-#: views.py:347
-msgid "Extraction Ledger"
-msgstr ""
-
-#: views.py:720
+#: views/general.py:77
 #, python-format
 msgid "%(corporation)s was added as new owner by %(user)s."
 msgstr ""
 
-#: views.py:740
-msgid ""
-"Your scan has been submitted for processing. You will receive a notification "
-"once processing is complete."
+#: views/reports.py:74
+msgid "Show details for this moon."
 msgstr ""
 
-#: views.py:748
+#: views/surveys.py:24
+#, python-format
 msgid ""
-"Oh No! Something went wrong with your moon scan submission. Please try again."
-msgstr ""
+"Survey submitted for %(count)d moon. You will receive a notification once "
+"processing is complete."
+msgid_plural ""
+"Survey submitted for %(count)d moons. You will receive a notification once "
+"processing is complete."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
