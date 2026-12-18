@@ -7,6 +7,11 @@ from pathlib import Path
 from typing_extensions import override
 
 from django.core.management.base import BaseCommand, CommandError
+from esi.exceptions import (
+    ESIBucketLimitException,
+    ESIErrorLimitException,
+    HTTPError,
+)
 from eveuniverse.core.esitools import is_esi_online
 from eveuniverse.models import EveMoon
 
@@ -67,6 +72,9 @@ class Command(BaseCommand):
         self.stdout.write(f"Starting update of {total_2:,} moons.")
 
         try:
+            if self.add_missing_ores(moons):
+                EveOreType.objects.update_current_prices()
+
             self.update_moons(moons)
         except KeyboardInterrupt:
             self.stdout.write(self.style.WARNING("Aborted"))
@@ -86,7 +94,7 @@ class Command(BaseCommand):
             csv_reader = csv.DictReader(fp)
             for row in csv_reader:
                 try:
-                    moon_id, product = self._parse_row(row)
+                    moon_id, product = _parse_row(row)
                     ore_type_id = product.ore_type_id
                     if any(p.ore_type_id == ore_type_id for p in moons[moon_id]):
                         raise ValueError(
@@ -105,38 +113,6 @@ class Command(BaseCommand):
 
         return moons
 
-    @staticmethod
-    def _parse_row(row: dict) -> tuple[int, CalculatedMoonProduct]:
-        parsers = {"moon_id": int, "ore_type_id": int, "amount": float}
-        values = {}
-        for field, parse in parsers.items():
-            raw = row.get(field)
-            if raw is None or raw == "":
-                raise ValueError(f'missing field "{field}"')
-            try:
-                values[field] = parse(raw)
-            except ValueError:
-                raise ValueError(f'invalid value for "{field}": {raw!r}') from None
-
-        moon_id = values["moon_id"]
-        if moon_id not in CELESTIAL_IDS:
-            raise ValueError(
-                f'"moon_id" must be between {CELESTIAL_IDS[0]} '
-                f"and {CELESTIAL_IDS[-1]}, got {moon_id}"
-            )
-
-        ore_type_id = values["ore_type_id"]
-        if ore_type_id <= 0:
-            raise ValueError(f'"ore_type_id" must be greater than 0, got {ore_type_id}')
-
-        amount = values["amount"]
-        # bulk_create skips the model validators; this check also rejects NaN
-        if not 0.0 <= amount <= 1.0:
-            raise ValueError(f'"amount" must be between 0 and 1, got {amount}')
-
-        product = CalculatedMoonProduct(ore_type_id=ore_type_id, amount=amount)
-        return moon_id, product
-
     def remove_existing_moons(
         self, moons: dict[int, list[CalculatedMoonProduct]]
     ) -> int:
@@ -154,18 +130,24 @@ class Command(BaseCommand):
 
         return removed
 
+    def add_missing_ores(self, moons: dict[int, list[CalculatedMoonProduct]]) -> bool:
+        """Add missing ore types."""
+        incoming = {p.ore_type_id for products in moons.values() for p in products}
+        existing = set(EveOreType.objects.values_list("id", flat=True))
+        missing = incoming - existing
+
+        any_created = False
+        for ore_type_id in missing:
+            _, created = _get_or_create_esi(EveOreType, ore_type_id)
+            any_created |= created
+
+        return any_created
+
     def update_moons(self, moons: dict[int, list[CalculatedMoonProduct]]):
         """Update or create the moons and their products."""
         amount = len(moons)
         for completed, (eve_moon_id, products) in enumerate(moons.items(), start=1):
-            created_ores = []
-            for p in products:
-                _, created = EveOreType.objects.get_or_create_esi(id=p.ore_type_id)
-                created_ores.append(created)
-            if any(created_ores):
-                EveOreType.objects.update_current_prices()
-
-            eve_moon, _ = EveMoon.objects.get_or_create_esi(id=eve_moon_id)
+            eve_moon, _ = _get_or_create_esi(EveMoon, eve_moon_id)
             moon, _ = Moon.objects.get_or_create(eve_moon=eve_moon)
 
             product_objects = [
@@ -179,3 +161,45 @@ class Command(BaseCommand):
             logger.info(
                 "Added survey for moon ID %d with import command", moon.eve_moon.id
             )
+
+
+def _get_or_create_esi(model: type[EveMoon] | type[EveOreType], id: int):
+    try:
+        return model.objects.get_or_create_esi(id=id)
+    except (HTTPError, ESIErrorLimitException, ESIBucketLimitException) as ex:
+        reason = getattr(ex, "status_code", type(ex).__name__)
+        raise CommandError(
+            f"Failed to fetch {model.__name__} with ID {id} from ESI: {reason}"
+        ) from ex
+
+
+def _parse_row(row: dict) -> tuple[int, CalculatedMoonProduct]:
+    parsers = {"moon_id": int, "ore_type_id": int, "amount": float}
+    values = {}
+    for field, parse in parsers.items():
+        raw = row.get(field)
+        if raw is None or raw == "":
+            raise ValueError(f'missing field "{field}"')
+        try:
+            values[field] = parse(raw)
+        except ValueError:
+            raise ValueError(f'invalid value for "{field}": {raw!r}') from None
+
+    moon_id = values["moon_id"]
+    if moon_id not in CELESTIAL_IDS:
+        raise ValueError(
+            f'"moon_id" must be between {CELESTIAL_IDS[0]} '
+            f"and {CELESTIAL_IDS[-1]}, got {moon_id}"
+        )
+
+    ore_type_id = values["ore_type_id"]
+    if ore_type_id <= 0:
+        raise ValueError(f'"ore_type_id" must be greater than 0, got {ore_type_id}')
+
+    amount = values["amount"]
+    # bulk_create skips the model validators; this check also rejects NaN
+    if not 0.0 <= amount <= 1.0:
+        raise ValueError(f'"amount" must be between 0 and 1, got {amount}')
+
+    product = CalculatedMoonProduct(ore_type_id=ore_type_id, amount=amount)
+    return moon_id, product

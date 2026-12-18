@@ -3,12 +3,22 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from aiopenapi3.errors import RequestError
+
 from django.core.management import CommandError, call_command
+from esi.exceptions import (
+    ESIBucketLimitException,
+    ESIErrorLimitException,
+    HTTPClientError,
+    HTTPServerError,
+)
+from esi.rate_limiting import ESIRateLimitBucket
+from eveuniverse.models import EveMoon
 from eveuniverse.tests.testdata.factories_2 import EveMoonFactory
 
 from app_utils.testing import NoSocketsTestCase
 
-from moonmining.models import Moon
+from moonmining.models import EveOreType, Moon
 from moonmining.tests.testdata.factories import (
     MoonAsteroidsTypeFactory,
     MoonFactory,
@@ -17,6 +27,20 @@ from moonmining.tests.testdata.factories import (
 )
 
 MODULE_PATH = "moonmining.management.commands.moonmining_import_moons"
+
+
+def _fail_for_id(model, bad_id: int, error: Exception):
+    """Patch get_or_create_esi of a model so that it fails for one ID only."""
+    original = model.objects.get_or_create_esi
+
+    def get_or_create_esi(*, id, **kwargs):
+        if id == bad_id:
+            raise error
+        return original(id=id, **kwargs)
+
+    return patch.object(
+        model.objects, "get_or_create_esi", side_effect=get_or_create_esi
+    )
 
 
 class TestImportMoons(NoSocketsTestCase):
@@ -187,21 +211,6 @@ class TestImportMoons(NoSocketsTestCase):
             set(Moon.objects.values_list("pk", flat=True)), {40161708, 40161709}
         )
 
-    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
-    def test_should_abort_when_file_has_no_valid_rows(self):
-        # given
-        with tempfile.TemporaryDirectory() as temp_dir:
-            import_file = Path(temp_dir) / "moons.csv"
-            import_file.write_text(
-                "moon_id,ore_type_id\n40161708,45506\n", encoding="utf-8"
-            )
-
-            # when/then
-            with self.assertRaises(CommandError):
-                call_command(
-                    "moonmining_import_moons", str(import_file), stdout=self.out
-                )
-
     def _import_rows(self, rows: str):
         with tempfile.TemporaryDirectory() as temp_dir:
             import_file = Path(temp_dir) / "moons.csv"
@@ -211,29 +220,29 @@ class TestImportMoons(NoSocketsTestCase):
             call_command("moonmining_import_moons", str(import_file), stdout=self.out)
 
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
-    def test_should_abort_with_line_number_when_field_is_missing(self):
+    def test_should_abort_when_file_has_no_rows(self):
         # when/then
         with self.assertRaisesMessage(
-            CommandError, 'Invalid row in line 3: missing field "amount"'
+            CommandError, "Could not find any moons in the input file."
         ):
-            self._import_rows("40161708,45506,0.19\n40161709,45492\n")
+            self._import_rows("")
 
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
-    def test_should_abort_with_line_number_when_value_is_invalid(self):
-        # when/then
-        with self.assertRaisesMessage(
-            CommandError, "Invalid row in line 3: invalid value for \"amount\": 'abc'"
-        ):
-            self._import_rows("40161708,45506,0.19\n40161709,45492,abc\n")
-
-    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
-    def test_should_abort_with_line_number_when_amount_is_out_of_range(self):
-        # when/then
-        with self.assertRaisesMessage(
-            CommandError,
-            'Invalid row in line 3: "amount" must be between 0 and 1, got nan',
-        ):
-            self._import_rows("40161708,45506,0.19\n40161709,45492,nan\n")
+    def test_should_abort_with_line_number_when_row_is_invalid(self):
+        cases = [
+            ("40161709,45492", 'missing field "amount"'),
+            ("40161709,45492,abc", "invalid value for \"amount\": 'abc'"),
+            ("40161709,45492,nan", '"amount" must be between 0 and 1, got nan'),
+        ]
+        for row, reason in cases:
+            with (
+                self.subTest(row),
+                # when/then
+                self.assertRaisesMessage(
+                    CommandError, f"Invalid row in line 3: {reason}"
+                ),
+            ):
+                self._import_rows(f"40161708,45506,0.19\n{row}\n")
 
     @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
     def test_should_abort_with_line_number_when_moon_id_is_out_of_range(self):
@@ -302,11 +311,14 @@ class TestImportMoons(NoSocketsTestCase):
         self, mock_get_or_create_esi, mock_update_current_prices
     ):
         # given
-        mock_get_or_create_esi.return_value = (None, True)
+        mock_get_or_create_esi.side_effect = lambda id: (
+            MoonAsteroidsTypeFactory(id=id),
+            True,
+        )
         with tempfile.TemporaryDirectory() as temp_dir:
             import_file = Path(temp_dir) / "moons.csv"
             import_file.write_text(
-                "moon_id,ore_type_id,amount\n40161708,45506,1.0\n", encoding="utf-8"
+                "moon_id,ore_type_id,amount\n40161708,45510,1.0\n", encoding="utf-8"
             )
 
             # when
@@ -314,3 +326,45 @@ class TestImportMoons(NoSocketsTestCase):
 
         # then
         self.assertTrue(mock_update_current_prices.called)
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_stop_when_moon_can_not_be_fetched(self):
+        bucket = ESIRateLimitBucket("test", 10, 60)
+        cases = [
+            (HTTPClientError(404, {}, None), "404"),
+            (HTTPServerError(502, {}, None), "502"),
+            (ESIErrorLimitException(reset=30), "ESIErrorLimitException"),
+            (ESIBucketLimitException(bucket), "ESIBucketLimitException"),
+            (RequestError(None, None, None, None), "RequestError"),
+        ]
+        for error, reason in cases:
+            with self.subTest(reason):
+                # given
+                Moon.objects.all().delete()
+
+                # when
+                with (
+                    _fail_for_id(EveMoon, 40161709, error),
+                    self.assertRaisesMessage(
+                        CommandError,
+                        "Failed to fetch EveMoon with ID 40161709 from ESI: " + reason,
+                    ),
+                ):
+                    self._import_rows("40161708,45506,0.19\n40161709,45492,0.27\n")
+
+                # then
+                self.assertEqual(Moon.objects.get().pk, 40161708)
+
+    @patch(MODULE_PATH + ".is_esi_online", new=lambda: True)
+    def test_should_not_import_any_moon_when_ore_type_can_not_be_fetched(self):
+        # when
+        with (
+            _fail_for_id(EveOreType, 99999, HTTPClientError(404, {}, None)),
+            self.assertRaisesMessage(
+                CommandError, "Failed to fetch EveOreType with ID 99999 from ESI: 404"
+            ),
+        ):
+            self._import_rows("40161708,45506,0.19\n40161709,99999,0.27\n")
+
+        # then
+        self.assertFalse(Moon.objects.exists())
