@@ -7,17 +7,17 @@
     <ul id="myTabs" class="nav nav-tabs" role="tablist">
         {% if perms.moonmining.extractions_access or perms.moonmining.view_all_moons %}
             <li class="nav-item" role="presentation">
-                <button class="nav-link" data-bs-target="#tab_{{ MoonsCategory.OURS }}" aria-controls="tab_{{ MoonsCategory.OURS }}" role="tab" data-bs-toggle="tab">{% translate "Owned Moons" %}</a>
+                <button class="nav-link" data-bs-target="#tab_{{ MoonsCategory.OURS }}" aria-controls="tab_{{ MoonsCategory.OURS }}" role="tab" data-bs-toggle="tab">{% translate "Owned Moons" %}</button>
             </li>
         {% endif %}
         {% if perms.moonmining.view_all_moons %}
             <li class="nav-item" role="presentation">
-                <button class="nav-link" data-bs-target="#tab_{{ MoonsCategory.ALL }}" aria-controls="tab_{{ MoonsCategory.ALL }}" role="tab" data-bs-toggle="tab">{% translate "All Moons" %}</a>
+                <button class="nav-link" data-bs-target="#tab_{{ MoonsCategory.ALL }}" aria-controls="tab_{{ MoonsCategory.ALL }}" role="tab" data-bs-toggle="tab">{% translate "All Moons" %}</button>
             </li>
         {% endif %}
         {% if perms.moonmining.upload_moon_scan %}
             <li class="nav-item" role="presentation">
-                <button class="nav-link" data-bs-target="#tab_{{ MoonsCategory.UPLOADS }}" aria-controls="tab_{{ MoonsCategory.UPLOADS }}" role="tab" data-bs-toggle="tab">{% translate "My Uploaded Moons" %}</a>
+                <button class="nav-link" data-bs-target="#tab_{{ MoonsCategory.UPLOADS }}" aria-controls="tab_{{ MoonsCategory.UPLOADS }}" role="tab" data-bs-toggle="tab">{% translate "My Uploaded Moons" %}</button>
             </li>
          {% endif %}
     </ul>
