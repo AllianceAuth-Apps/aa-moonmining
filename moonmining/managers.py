@@ -253,7 +253,7 @@ class MoonManagerBase(models.Manager):
         title_detail = "OK" if success else "FAILED"
         notify(
             user=user,
-            title=_(f"Moon survey input processing results: {title_detail}"),
+            title=_("Moon survey input processing results: %s") % title_detail,
             message=message,
             level="success" if success else "danger",
         )
